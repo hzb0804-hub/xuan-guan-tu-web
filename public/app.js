@@ -5,12 +5,57 @@ const COLORS = ['#a63a2e', '#2e5f5d', '#b98a2f', '#5d7a4e'];
 const START_CHIPS = 20, MEET_FEE = 2;
 const $ = (s) => document.querySelector(s);
 
+/* ---------- 格子图标（图画式简笔 SVG，按官职身份对应；纯呈现层） ---------- */
+const ICON_PATHS = {
+  robe: '<path d="M9 4 L4 7 L6 11 L6 20 L18 20 L18 11 L20 7 L15 4 Q12 7 9 4 Z"/><path d="M6 11 L18 11"/>',
+  brush: '<path d="M17 3 L21 7 L12 16 L7 17 L8 12 Z"/><path d="M14 6 L18 10"/><path d="M7 17 L5 21 L9 20"/>',
+  scroll: '<rect x="6" y="5" width="12" height="14" rx="1"/><path d="M6 5 Q3 5 3 8 Q3 11 6 11"/><path d="M18 19 Q21 19 21 16 Q21 13 18 13"/><path d="M9 9 L15 9 M9 13 L15 13"/>',
+  book: '<path d="M5 4 Q8.5 2.5 12 4.5 Q15.5 2.5 19 4 L19 19 Q15.5 17.5 12 19 Q8.5 17.5 5 19 Z"/><path d="M12 4.5 L12 19"/>',
+  flower: '<circle cx="12" cy="9" r="2.2"/><circle cx="7.5" cy="11" r="2"/><circle cx="16.5" cy="11" r="2"/><circle cx="9.5" cy="15" r="2"/><circle cx="14.5" cy="15" r="2"/><path d="M12 17 L12 21"/>',
+  grain: '<path d="M12 21 L12 9"/><path d="M12 9 Q7 9 6.5 4.5 Q11 4.5 12 9 Z"/><path d="M12 9 Q17 9 17.5 4.5 Q13 4.5 12 9 Z"/><path d="M12 14 Q7.5 14 7 9.5 Q11.5 9.5 12 14 Z"/><path d="M12 14 Q16.5 14 17 9.5 Q12.5 9.5 12 14 Z"/>',
+  hu: '<path d="M9 3 L15 3 L16 18 Q16 21 12 21 Q8 21 8 18 Z"/><path d="M9.5 7 L14.5 7"/>',
+  flag: '<path d="M6 21 L6 3"/><path d="M6 4 L19 6.5 L6 10"/><path d="M10 5.2 L10 8.8"/>',
+  hat: '<path d="M5 15 Q5 8 12 8 Q19 8 19 15 L19 16 L5 16 Z"/><path d="M5 12 L1.5 8 M19 12 L22.5 8"/><path d="M4 19 L20 19"/>',
+  horse: '<path d="M4 15 Q4 9 10 8 L20 8"/><path d="M4 15 L20 15"/><path d="M7 15 L7 19 M17 15 L17 19"/><path d="M10 8 Q12 5 15 8"/>',
+  seal: '<path d="M9 3 Q12 1.5 15 3 L15 7 L9 7 Z"/><rect x="6" y="7" width="12" height="11"/><path d="M9 21 L10.5 18 M15 21 L13.5 18 M12 21.5 L12 18"/>',
+  jar: '<path d="M9 4 L15 4 L15 7 Q19 9 19 13 Q19 20 12 20 Q5 20 5 13 Q5 9 9 7 Z"/><path d="M8.5 4 L15.5 4"/>',
+  path: '<path d="M5 21 Q9 14 6 9 Q4 5 8 3"/><path d="M19 21 Q15 15 18 10 Q20 6 16 3"/><path d="M9 21 L15 21"/>',
+  abacus: '<rect x="3" y="5" width="18" height="14"/><path d="M3 10 L21 10"/><circle cx="8" cy="7.5" r="1.1"/><circle cx="12" cy="7.5" r="1.1"/><circle cx="16" cy="7.5" r="1.1"/><circle cx="8" cy="14.5" r="1.1"/><circle cx="12" cy="14.5" r="1.1"/><circle cx="16" cy="14.5" r="1.1"/>',
+  bell: '<path d="M12 3 L12 5"/><path d="M8 5 Q5 10 5 14 L4 18 L20 18 L19 14 Q19 10 16 5 Z"/><path d="M4 18 L20 18"/><circle cx="12" cy="20.5" r="1.3"/>',
+  sword: '<path d="M5 19 L15 9"/><path d="M15 9 L20 4 L19 10 L13 15"/><path d="M12 12 L15 15 M9 15 L12 18"/><path d="M4 16 L8 20"/>',
+  ruler: '<path d="M4 4 L4 20 L20 20"/><path d="M4 12 L11 12 L11 20"/><path d="M8 16 L8 20 M15 16 L15 20"/>',
+  tripod: '<path d="M6 8 L18 8 Q18 15 12 15 Q6 15 6 8 Z"/><path d="M4 8 L6 8 M18 8 L20 8"/><path d="M8 15 L7 20 M16 15 L17 20 M12 15.5 L12 20"/>',
+  scale: '<path d="M12 4 L12 17"/><path d="M5 7 L19 7"/><path d="M5 7 L2.5 12 Q5 13.5 7.5 12 Z"/><path d="M19 7 L16.5 12 Q19 13.5 21.5 12 Z"/><path d="M8 20 L16 20 M12 17 L12 20"/>',
+  xiezhi: '<path d="M12 4 L13.5 1.5"/><path d="M7 8 Q5 14 8 18 L16 18 Q19 14 17 8 Q15 5.5 12 5.5 Q9 5.5 7 8 Z"/><circle cx="9.8" cy="11" r=".9" fill="currentColor"/><circle cx="14.2" cy="11" r=".9" fill="currentColor"/><path d="M10 15 Q12 13.8 14 15"/><path d="M8 18 L8 20.5 M16 18 L16 20.5"/>',
+  qilin: '<path d="M11 5 L9.5 2"/><path d="M6 10 Q4 16 7 19 L17 19 Q20 16 18 10"/><path d="M6 10 Q3 8 4.5 5.5 M18 10 Q21 8 19.5 5.5"/><circle cx="10" cy="12" r=".9" fill="currentColor"/><circle cx="14.5" cy="12" r=".9" fill="currentColor"/><path d="M9 16 Q12.5 14.8 15.5 16"/><path d="M8 19 L8 21 M16 19 L16 21"/>',
+  bird: '<path d="M9 20 L10 13"/><path d="M10 13 Q6 10 8 6 Q9 3.5 12 4"/><path d="M12 4 Q16 3 18 6 L21 5 L18.5 8"/><path d="M10 13 Q14 12 15 8"/><path d="M9 20 L13 20 M10 13 L9.5 20"/>',
+  belt: '<path d="M3 10 L21 10 L21 15 L3 15 Z"/><rect x="6" y="11" width="3.4" height="3"/><rect x="10.3" y="11" width="3.4" height="3"/><rect x="14.6" y="11" width="3.4" height="3"/>'
+};
+const ICON_BY_NAME = {
+  '白丁': 'robe', '童生': 'brush', '案首': 'scroll', '监生': 'book', '秀才': 'flower', '廪生': 'grain',
+  '贡生': 'book', '举人': 'flag', '解元': 'scroll', '进士': 'hu', '传胪': 'bell', '会元': 'scroll',
+  '探花': 'flower', '榜眼': 'hat', '状元': 'hat', '驸马': 'horse',
+  '吏部尚书': 'seal', '户部尚书': 'abacus', '礼部尚书': 'bell', '兵部尚书': 'sword',
+  '刑部尚书': 'tripod', '工部尚书': 'ruler', '吏部侍郎': 'seal', '大理寺卿': 'scale',
+  '粮道': 'grain', '盐道': 'jar', '盐运判官': 'jar'
+};
+const ICON_BY_GROUP = {
+  '出身': 'scroll', '县衙': 'seal', '儒学': 'book', '州府': 'seal', '盐运': 'jar', '道': 'path',
+  '臬司': 'xiezhi', '藩司': 'abacus', '督抚': 'flag', '翰林': 'scroll', '六部': 'hu',
+  '国子监': 'book', '寺监': 'scale', '都察院': 'xiezhi', '内阁': 'belt', '三公': 'qilin'
+};
+function iconSVG(cell) {
+  const key = ICON_BY_NAME[cell.name] || ICON_BY_GROUP[cell.group] || 'hu';
+  return `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON_PATHS[key] || ICON_PATHS.hu}</svg>`;
+}
+
 /* ---------- 盘面渲染 ---------- */
 const cellEls = {};
 function makeCell(cell, center) {
   const d = document.createElement('div');
   d.className = 'cell' + (center ? ' center' : '');
-  d.innerHTML = `<span class="markers"></span><span class="motif">${cell.motif}</span><div class="cname">${cell.name}</div>`;
+  d.dataset.group = cell.group;
+  d.innerHTML = `<span class="markers"></span><span class="motif">${iconSVG(cell)}</span><div class="cname">${cell.name}</div>`;
   d.addEventListener('click', () => showCell(cell));
   cellEls[cell.id] = d;
   return d;
@@ -39,15 +84,23 @@ function showCell(cell) {
 $('#pop-close').addEventListener('click', () => $('#cell-pop').classList.add('hidden'));
 
 function renderMarkers(positions) {
-  Object.values(cellEls).forEach((el) => { el.querySelector('.markers').innerHTML = ''; });
+  Object.values(cellEls).forEach((el) => { el.querySelector('.markers').innerHTML = ''; el.classList.remove('occupied'); });
   positions.forEach((pos, i) => {
     const el = cellEls[pos]; if (!el) return;
+    el.classList.add('occupied');
     const dot = document.createElement('i');
     dot.style.background = COLORS[i % 4];
     el.querySelector('.markers').appendChild(dot);
   });
 }
+/* 两枚陀螺的归属标签：左枚归玩家一、右枚归玩家二；单人时右枚为对家待命 */
+function setTopLabels(list) {
+  const o0 = $('#top-owner-0'), o1 = $('#top-owner-1');
+  if (o0) o0.textContent = list[0] ? '我方 · ' + list[0].name : '我方';
+  if (o1) o1.textContent = list[1] ? '对家 · ' + list[1].name : '对家 · 待命';
+}
 function renderPlayers(list) {
+  setTopLabels(list);
   const wrap = $('#players'); wrap.innerHTML = '';
   list.forEach((p, i) => {
     const d = document.createElement('div');
@@ -55,6 +108,10 @@ function renderPlayers(list) {
     d.innerHTML = `<div class="pname"><span class="dot" style="background:${COLORS[i % 4]}"></span>${p.name}</div>` +
       `<div class="ppos">${p.posName}</div><div class="pchips">${p.chips} 筹</div>`;
     wrap.appendChild(d);
+  });
+  [0, 1].forEach((i) => {
+    const w = document.getElementById('top-wrap-' + i);
+    if (w) w.classList.toggle('turn-now', !!(list[i] && list[i].isTurn));
   });
 }
 function renderLog(lines) {
@@ -71,17 +128,34 @@ function flashCell(id) {
 function showWin(text) { const w = $('#win-banner'); w.textContent = text; w.classList.remove('hidden'); }
 $('#win-banner').addEventListener('click', () => $('#win-banner').classList.add('hidden'));
 
-/* ---------- 陀螺动画 ---------- */
+/* ---------- 陀螺动画：两枚陀螺一人一枚，轮到谁转谁的 ----------
+ * 3D（Tops3D）优先：动画只把逻辑给出的结果面转到正面，不另掷。
+ * 3D 不可用时回退到对应那枚 CSS 陀螺。音效与动画同步起止。 */
 let spinning = false;
-function spinTopTo(face, done) {
-  const top = $('#top-active');
+const SPIN_MS = 1450;
+function cssSpin(topEl, face, done) {
+  if (!topEl) { done && done(); return; }
   const k = FACES.indexOf(face);
-  top.style.setProperty('--final-rot', (1800 - k * 90) + 'deg');
-  top.classList.remove('spinning'); void top.offsetWidth; top.classList.add('spinning');
+  topEl.style.setProperty('--final-rot', (1800 - k * 90) + 'deg');
+  topEl.classList.remove('spinning'); void topEl.offsetWidth; topEl.classList.add('spinning');
+  setTimeout(() => { topEl.classList.remove('spinning'); done && done(); }, SPIN_MS);
+}
+function spinTopEl(idx, face, done) {
+  if (window.Tops3D && window.Tops3D.ready) { window.Tops3D.spin(idx, face, done); return; }
+  cssSpin(idx % 2 === 1 ? $('#top-foe') : $('#top-active'), face, done);
+}
+function spinTopTo(face, done, idx) {
   spinning = true;
-  setTimeout(() => { spinning = false; top.classList.remove('spinning'); done && done(); }, 1300);
+  if (window.GameSound) window.GameSound.spin(SPIN_MS, face);
+  spinTopEl(idx || 0, face, () => { spinning = false; done && done(); });
+}
+/* 对方回合的旋转（联机轮询观察到）：只做动画与音效，不占本地 spinning 锁 */
+function animateTop(idx, face) {
+  if (window.GameSound) window.GameSound.spin(SPIN_MS, face);
+  spinTopEl(idx, face, null);
 }
 $('#top-active').addEventListener('click', () => $('#btn-spin').click());
+$('#top-foe').addEventListener('click', () => $('#btn-spin').click());
 
 /* ---------- 本地模式（单人 / 对战电脑） ---------- */
 let mode = 'solo';
@@ -116,6 +190,7 @@ function renderLocal() {
 function spinLocal() {
   if (spinning || !local || local.over) return;
   const p = local.players[local.turn];
+  const spinIdx = local.turn;
   const face = FACES[Math.floor(Math.random() * FACES.length)];
   $('#btn-spin').disabled = true;
   spinTopTo(face, () => {
@@ -136,7 +211,7 @@ function spinLocal() {
     local.turn = (local.turn + 1) % local.players.length;
     renderLocal();
     if (!local.over && !local.players[local.turn].human) setTimeout(spinLocal, 1000);
-  });
+  }, spinIdx);
 }
 
 /* ---------- 联机模式 ---------- */
@@ -184,6 +259,15 @@ function renderOnline() {
   renderMarkers(s.players.map((p) => p.pos));
   renderLog(s.log.map((l) => l.text));
   if (s.lastRoll) $('#last-roll').textContent = `${s.lastRoll.name}：${s.lastRoll.fromName} 转得「${s.lastRoll.face}」`;
+  // 对方刚出字 → 转对方那枚陀螺（仅动画，不参与判定）；首次渲染只记不转
+  if (s.lastRoll) {
+    const rollKey = [s.code, s.lastRoll.name, s.lastRoll.face, s.log.length].join('|');
+    if (renderOnline._rollKey && renderOnline._rollKey !== rollKey && s.lastRoll.name !== creds.name) {
+      const idx = s.players.findIndex((p) => p.name === s.lastRoll.name);
+      if (idx >= 0) animateTop(idx, s.lastRoll.face);
+    }
+    renderOnline._rollKey = rollKey;
+  }
   const myTurn = s.started && !s.over && s.turn === creds.seat;
   $('#btn-spin').disabled = !myTurn || spinning;
   $('#spin-tip').textContent = !s.started ? '等房主开始游戏' : s.over ? '本局已结束' :
@@ -233,7 +317,7 @@ async function spinOnline() {
   $('#btn-spin').disabled = true;
   try {
     const d = await api(`/api/rooms/${creds.code}/spin`, { playerId: creds.playerId, token: creds.token });
-    spinTopTo(d.result.face, () => { onlineState = d.state; renderOnline(); });
+    spinTopTo(d.result.face, () => { onlineState = d.state; renderOnline(); }, creds.seat || 0);
   } catch (e) {
     onlineError(e.message); renderOnline();
   }

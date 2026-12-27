@@ -8,8 +8,13 @@
 </head>
 <body>
 <header class="masthead">
-  <h1>选官图</h1>
-  <p class="sub">陞官圖 · 彩选格 — 从白丁到太师</p>
+  <div class="scroll-bar top-bar"></div>
+  <div class="mast-inner">
+    <h1>选官图</h1>
+    <p class="sub">陞官圖 · 彩选格 — 从白丁到太师</p>
+    <span class="seal" aria-hidden="true">陞官</span>
+  </div>
+  <div class="scroll-bar bottom-bar"></div>
 </header>
 
 <nav class="modes" role="tablist">
@@ -49,11 +54,12 @@
   <p id="online-error" class="error"></p>
 </section>
 
-<!-- 陀螺台 -->
+<!-- 陀螺台：两枚陀螺，一人一枚，轮到谁转谁的 -->
 <section class="top-stage">
   <div class="tops">
-    <div class="top-wrap">
-      <div id="top-active" class="top3d" aria-label="四面陀螺">
+    <div class="top-wrap" id="top-wrap-0">
+      <div class="top3d-host" id="top-host-0"></div>
+      <div id="top-active" class="top3d" aria-label="四面陀螺（我方）">
         <div class="cone cone-up"></div>
         <div class="body3d">
           <div class="face f0">德</div>
@@ -65,10 +71,11 @@
         <div class="handle"></div>
       </div>
       <div class="shadow"></div>
-      <p class="top-label">转我</p>
+      <p class="top-owner" id="top-owner-0">我方</p>
     </div>
-    <div class="top-wrap still">
-      <div class="top3d tilted">
+    <div class="top-wrap" id="top-wrap-1">
+      <div class="top3d-host" id="top-host-1"></div>
+      <div id="top-foe" class="top3d tilted" aria-label="四面陀螺（对家）">
         <div class="cone cone-up"></div>
         <div class="body3d">
           <div class="face f0">德</div>
@@ -80,11 +87,12 @@
         <div class="handle"></div>
       </div>
       <div class="shadow"></div>
-      <p class="top-label">成套陈设</p>
+      <p class="top-owner" id="top-owner-1">对家</p>
     </div>
   </div>
   <div class="spin-row">
     <button id="btn-spin" class="btn big">转陀螺</button>
+    <button id="btn-sound" class="btn ghost sound-btn">音效：开</button>
     <p id="spin-tip" class="hint">轮到你时，点陀螺或按钮</p>
   </div>
   <p id="last-roll" class="last-roll"></p>
@@ -132,5 +140,8 @@
 
 <script src="board.js"></script>
 <script src="app.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js"></script>
+<script src="tops3d.js"></script>
+<script src="sound.js"></script>
 </body>
 </html>
