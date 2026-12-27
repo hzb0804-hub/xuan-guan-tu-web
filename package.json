@@ -1,0 +1,1 @@
+{"description":"选官图（陞官圖）联网版 — 古典游戏复原，零依赖 Node 实现","engines":{"node":">=18"},"license":"UNLICENSED","main":"server.js","name":"xuan-guan-tu-web","private":true,"scripts":{"start":"node server.js","test":"node test/test-online.js"},"version":"1.0.0"}
