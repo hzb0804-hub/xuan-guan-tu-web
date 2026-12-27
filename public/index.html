@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>选官图 · 陞官圖 — 古典游戏复原</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="masthead">
+  <h1>选官图</h1>
+  <p class="sub">陞官圖 · 彩选格 — 从白丁到太师</p>
+</header>
+
+<nav class="modes" role="tablist">
+  <button class="mode-btn active" data-mode="solo">一人独行</button>
+  <button class="mode-btn" data-mode="cpu">对战电脑</button>
+  <button class="mode-btn" data-mode="online">联机对局</button>
+</nav>
+
+<!-- 联机面板 -->
+<section id="online-panel" class="panel hidden">
+  <div id="online-forms">
+    <div class="form-row">
+      <input id="my-name" type="text" maxlength="12" placeholder="你的名字" autocomplete="off">
+    </div>
+    <div class="form-row">
+      <button id="btn-create" class="btn">创建房间</button>
+    </div>
+    <div class="form-row">
+      <input id="join-code" type="text" inputmode="numeric" maxlength="6" placeholder="6位房号" autocomplete="off">
+      <button id="btn-join" class="btn">加入房间</button>
+    </div>
+    <div class="form-row">
+      <input id="rejoin-token" type="text" inputmode="numeric" maxlength="4" placeholder="回座口令（掉线重回用）" autocomplete="off">
+      <button id="btn-rejoin" class="btn ghost">凭口令回座</button>
+    </div>
+    <p class="hint">掉线重回：在房号栏填原房号、名字栏填原名、再填入座时领到的4位回座口令。</p>
+  </div>
+  <div id="online-info" class="hidden">
+    <p>房号 <strong id="room-code" class="code"></strong> · 你是 <strong id="room-you"></strong> · 回座口令 <strong id="room-token" class="code"></strong></p>
+    <p id="room-status" class="hint"></p>
+    <div class="form-row">
+      <button id="btn-start" class="btn hidden">开始游戏（房主）</button>
+      <button id="btn-restart" class="btn ghost hidden">重开一局（房主）</button>
+      <button id="btn-leave" class="btn ghost">离开房间</button>
+    </div>
+  </div>
+  <p id="online-error" class="error"></p>
+</section>
+
+<!-- 陀螺台 -->
+<section class="top-stage">
+  <div class="tops">
+    <div class="top-wrap">
+      <div id="top-active" class="top3d" aria-label="四面陀螺">
+        <div class="cone cone-up"></div>
+        <div class="body3d">
+          <div class="face f0">德</div>
+          <div class="face f1">才</div>
+          <div class="face f2">功</div>
+          <div class="face f3">赃</div>
+        </div>
+        <div class="cone cone-down"></div>
+        <div class="handle"></div>
+      </div>
+      <div class="shadow"></div>
+      <p class="top-label">转我</p>
+    </div>
+    <div class="top-wrap still">
+      <div class="top3d tilted">
+        <div class="cone cone-up"></div>
+        <div class="body3d">
+          <div class="face f0">德</div>
+          <div class="face f1">才</div>
+          <div class="face f2">功</div>
+          <div class="face f3">赃</div>
+        </div>
+        <div class="cone cone-down"></div>
+        <div class="handle"></div>
+      </div>
+      <div class="shadow"></div>
+      <p class="top-label">成套陈设</p>
+    </div>
+  </div>
+  <div class="spin-row">
+    <button id="btn-spin" class="btn big">转陀螺</button>
+    <p id="spin-tip" class="hint">轮到你时，点陀螺或按钮</p>
+  </div>
+  <p id="last-roll" class="last-roll"></p>
+</section>
+
+<!-- 玩家栏 -->
+<section id="players" class="players"></section>
+
+<!-- 盘面 -->
+<main class="board-wrap">
+  <div class="center-row" id="center-row" aria-label="三公"></div>
+  <div class="board" id="board"></div>
+  <div class="origin-row" id="origin-row" aria-label="出身"></div>
+  <p class="board-note">盘面布局为网页适配的简化排布：出身居下、三公居中、官衔自下而上。点任意格子可看它的四栏判词。</p>
+</main>
+
+<!-- 判词弹层 -->
+<div id="cell-pop" class="pop hidden">
+  <button class="pop-close" id="pop-close">×</button>
+  <h3 id="pop-name"></h3>
+  <p id="pop-group" class="hint"></p>
+  <ul id="pop-moves"></ul>
+</div>
+
+<!-- 记录 -->
+<section class="log-wrap">
+  <h2>仕途记录</h2>
+  <ul id="log" class="log"></ul>
+</section>
+
+<!-- 规则 -->
+<section class="rules">
+  <h2>游戏规则</h2>
+  <ol>
+    <li>从白丁起步。转四面陀螺，出德、才、功、赃一字，照你所在格的那一栏判词直接跳过去，不是一格一格走。</li>
+    <li>大抵：德超迁，才升迁，功留任（出身阶段功进一格），赃降黜。关键格判词照原图，其余为按品级逻辑拟补。</li>
+    <li>太师判词：德荣归、才太师、功不动、赃左都御史。荣归只有太师掷德，全场胜负即定。</li>
+    <li>见面钱（简化）：落入与他人同衙门的格子，官低的付官高的2筹。原版凡例（牛津藏清刊本）作晋见上司送见礼五筹，此处从简。</li>
+    <li>联机：房主建房得6位房号，2–4人凭房号入座；只有轮到的玩家能转陀螺；掉线凭房号＋原名＋回座口令重回。</li>
+  </ol>
+  <p class="hint">源流：唐房千里《骰子选格》（开成三年），宋称彩选格，明倪元璐照时制编《百官铎》。</p>
+</section>
+
+<div id="win-banner" class="win hidden"></div>
+
+<script src="board.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

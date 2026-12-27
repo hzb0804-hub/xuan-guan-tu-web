@@ -1,0 +1,109 @@
+:root{
+  --paper:#f3ead6; --paper2:#eadfc6; --ink:#2b2118; --line:#8a6d3b;
+  --qing:#2e5f5d; --lv:#5d7a4e; --zhu:#a63a2e; --jin:#b98a2f; --tu:#8a5a33;
+  --tile:#f8f2e2;
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--paper);color:var(--ink);
+  font-family:"Songti SC","STSong","Noto Serif CJK SC","SimSun",serif;
+  background-image:radial-gradient(rgba(138,109,59,.07) 1px, transparent 1px); background-size:14px 14px}
+.masthead{text-align:center;padding:18px 10px 6px;border-bottom:3px double var(--line)}
+.masthead h1{margin:0;font-size:34px;letter-spacing:.35em;text-indent:.35em;color:var(--zhu);
+  font-family:"Kaiti SC","STKaiti","KaiTi",serif}
+.masthead .sub{margin:4px 0 8px;color:#6b543a;font-size:13px;letter-spacing:.2em}
+.modes{display:flex;gap:8px;justify-content:center;padding:12px}
+.mode-btn{border:1.5px solid var(--line);background:var(--tile);color:var(--ink);
+  padding:8px 16px;border-radius:2px;font-family:inherit;font-size:15px;cursor:pointer}
+.mode-btn.active{background:var(--qing);color:#f6efdd;border-color:var(--qing)}
+.panel{max-width:520px;margin:0 auto 8px;padding:12px;background:var(--paper2);
+  border:1.5px solid var(--line);border-radius:3px}
+.hidden{display:none!important}
+.form-row{display:flex;gap:8px;margin:6px 0}
+.form-row input{flex:1;min-width:0;padding:9px;border:1px solid var(--line);border-radius:2px;
+  background:#fdfaf1;font-family:inherit;font-size:15px}
+.btn{border:1.5px solid var(--qing);background:var(--qing);color:#f6efdd;padding:9px 16px;
+  border-radius:2px;font-family:inherit;font-size:15px;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--qing)}
+.btn.big{font-size:19px;padding:12px 34px;background:var(--zhu);border-color:var(--zhu);letter-spacing:.3em;text-indent:.3em}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.hint{color:#77603f;font-size:12.5px;line-height:1.5}
+.error{color:var(--zhu);font-size:13.5px;min-height:1em}
+.code{color:var(--zhu);font-size:18px;letter-spacing:.15em}
+
+/* —— 3D 陀螺 —— */
+.top-stage{text-align:center;padding:6px 10px 2px}
+.tops{display:flex;gap:44px;justify-content:center;align-items:flex-end;min-height:150px}
+.top-wrap{position:relative;width:74px}
+.top-wrap.still{transform:scale(.82);opacity:.92}
+.top3d{position:relative;width:64px;height:118px;margin:0 auto;perspective:400px}
+.top3d .body3d{position:absolute;left:50%;top:26px;width:52px;height:58px;margin-left:-26px;
+  transform-style:preserve-3d;transform:rotateX(-8deg)}
+.top3d .face{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  font-family:"Kaiti SC","STKaiti","KaiTi",serif;font-size:27px;color:#221806;
+  background:linear-gradient(100deg,#caa64f,#e8c877 45%,#b98f36);
+  border:1px solid #7a5c1e;backface-visibility:hidden;
+  text-shadow:0 1px 0 rgba(255,240,200,.5)}
+.top3d .f0{transform:rotateY(0deg) translateZ(26px)}
+.top3d .f1{transform:rotateY(90deg) translateZ(26px)}
+.top3d .f2{transform:rotateY(180deg) translateZ(26px)}
+.top3d .f3{transform:rotateY(270deg) translateZ(26px)}
+.top3d .cone{position:absolute;left:50%;width:0;height:0;margin-left:-13px;z-index:2}
+.cone-up{top:2px;border-left:13px solid transparent;border-right:13px solid transparent;border-bottom:26px solid #d9b45f}
+.cone-down{top:82px;border-left:13px solid transparent;border-right:13px solid transparent;border-top:26px solid #c39f45}
+.top3d .handle{position:absolute;left:50%;top:-14px;width:7px;height:18px;margin-left:-3.5px;
+  background:linear-gradient(90deg,#8a5a33,#caa06a,#8a5a33);border-radius:3px}
+.top3d.tilted .body3d{transform:rotateX(-8deg) rotateY(38deg)}
+.top3d.spinning .body3d{animation:spinY 1.25s cubic-bezier(.15,.6,.25,1) forwards}
+@keyframes spinY{from{transform:rotateX(-8deg) rotateY(0deg)}to{transform:rotateX(-8deg) rotateY(var(--final-rot,1440deg))}}
+.shadow{width:56px;height:10px;margin:8px auto 0;border-radius:50%;background:rgba(60,40,10,.28);filter:blur(3px)}
+.top-label{font-size:12px;color:#77603f;margin:4px 0 0}
+.spin-row{margin-top:10px}
+.last-roll{min-height:1.4em;font-size:16px;color:var(--zhu)}
+
+/* —— 玩家栏 —— */
+.players{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;padding:8px 12px;max-width:760px;margin:0 auto}
+.pcard{border:1.5px solid var(--line);background:var(--tile);border-radius:3px;padding:7px 12px;min-width:118px;text-align:center}
+.pcard.turn{border-color:var(--zhu);box-shadow:0 0 0 2px rgba(166,58,46,.3)}
+.pcard .pname{font-weight:700}
+.pcard .ppos{font-size:13px;color:var(--qing)}
+.pcard .pchips{font-size:12.5px;color:var(--tu)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:middle}
+
+/* —— 盘面 —— */
+.board-wrap{max-width:760px;margin:4px auto;padding:0 8px}
+.center-row{display:grid;grid-template-columns:1fr 1.2fr 1fr;gap:6px;margin-bottom:6px}
+.board{display:grid;grid-template-columns:repeat(6,1fr);gap:5px}
+.origin-row{display:grid;grid-template-columns:repeat(8,1fr);gap:5px;margin-top:6px}
+.cell{position:relative;border:1.2px solid var(--line);background:var(--tile);border-radius:2px;
+  padding:5px 2px 4px;text-align:center;cursor:pointer;min-height:52px}
+.cell.center{min-height:64px;background:#f1e3bd;border-color:var(--jin);border-width:2px}
+.cell .motif{display:flex;align-items:center;justify-content:center;width:24px;height:24px;margin:0 auto 2px;
+  border:1.5px solid var(--zhu);border-radius:50%;color:var(--zhu);font-size:13px;background:rgba(166,58,46,.06)}
+.cell.center .motif{width:30px;height:30px;font-size:16px}
+.cell .cname{font-size:12px;line-height:1.25}
+.cell.center .cname{font-size:16px;font-weight:700}
+.cell .markers{position:absolute;top:2px;right:3px;display:flex;gap:2px}
+.cell .markers i{width:11px;height:11px;border-radius:50%;border:1.5px solid #fff;display:block}
+.cell.flash{animation:flash 1s ease}
+@keyframes flash{0%,100%{background:var(--tile)}30%{background:#f5d98b}}
+.board-note,.rules .hint{font-size:12px;color:#77603f}
+
+/* —— 弹层/记录/规则 —— */
+.pop{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:20;width:min(88vw,320px);
+  background:#fdfaf1;border:2px solid var(--jin);border-radius:4px;padding:16px 18px;box-shadow:0 10px 40px rgba(40,25,0,.35)}
+.pop h3{margin:0 0 2px;color:var(--zhu)}
+.pop ul{margin:8px 0 4px;padding-left:18px;line-height:1.7}
+.pop-close{position:absolute;top:4px;right:10px;border:none;background:none;font-size:22px;cursor:pointer;color:#77603f}
+.log-wrap,.rules{max-width:760px;margin:14px auto;padding:0 14px}
+.log-wrap h2,.rules h2{font-size:17px;color:var(--qing);border-bottom:1.5px solid var(--line);padding-bottom:4px}
+.log{list-style:none;margin:0;padding:0;font-size:13.5px;line-height:1.65;max-height:180px;overflow:auto}
+.log li{border-bottom:1px dashed rgba(138,109,59,.35);padding:2px 0}
+.rules ol{line-height:1.75;font-size:14.5px;padding-left:20px}
+.win{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;
+  background:rgba(43,33,24,.72);color:#f6e7bd;font-size:24px;text-align:center;padding:20px;line-height:1.6;
+  font-family:"Kaiti SC","STKaiti","KaiTi",serif}
+@media (max-width:480px){
+  .board{grid-template-columns:repeat(4,1fr)}
+  .origin-row{grid-template-columns:repeat(4,1fr)}
+  .masthead h1{font-size:28px}
+}
