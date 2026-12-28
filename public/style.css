@@ -52,6 +52,19 @@ body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--song);
   box-shadow:inset 0 0 0 3px rgba(246,239,221,.16), inset 0 0 0 4px rgba(201,162,39,.65), 0 2px 6px rgba(30,60,55,.35)}
 .mode-btn.active::before{background:var(--zhusha)}
 
+/* —— 对战电脑人数选择（牌匾小钮，与模式牌匾同款） —— */
+.cpu-bar{display:flex;gap:8px;justify-content:center;align-items:center;padding:8px 10px 2px;flex-wrap:wrap}
+.cpu-bar-label{font-family:var(--kai);font-size:14px;color:#77603f;letter-spacing:.15em}
+.count-btn{position:relative;border:1.5px solid var(--line);color:var(--ink);
+  background:linear-gradient(180deg,#faf3e0,#eee0bd);
+  box-shadow:inset 0 0 0 3px var(--paper), inset 0 0 0 4px rgba(138,109,59,.55), 0 1px 3px rgba(60,40,10,.2);
+  padding:6px 14px 6px 19px;border-radius:2px;font-family:var(--kai);font-size:14.5px;cursor:pointer;letter-spacing:.1em}
+.count-btn::before{content:"";position:absolute;left:7px;top:50%;width:6px;height:6px;margin-top:-3px;
+  background:var(--nijin);transform:rotate(45deg);box-shadow:0 0 0 1px rgba(138,100,32,.6)}
+.count-btn.active{background:linear-gradient(180deg,#38706c,#26514e);color:#f6efdd;border-color:#1e423f;
+  box-shadow:inset 0 0 0 3px rgba(246,239,221,.16), inset 0 0 0 4px rgba(201,162,39,.65), 0 2px 6px rgba(30,60,55,.35)}
+.count-btn.active::before{background:var(--zhusha)}
+
 /* —— 面板（卷轴框） —— */
 .panel{max-width:520px;margin:6px auto 10px;padding:14px;background:
     linear-gradient(180deg,#f1e6c9,#eadfc6);
@@ -245,4 +258,7 @@ body.has3d .top3d{visibility:hidden}
   .masthead h1{font-size:29px}
   .seal{width:29px;height:38px;font-size:12px;right:8px;top:9px}
   .btn.big{font-size:18px;padding:12px 26px}
+  /* 3–4人时玩家卡两两换行，卡片收窄避免溢出 */
+  .players{gap:6px;padding:10px 6px 4px}
+  .pcard{min-width:102px;padding:6px 8px}
 }

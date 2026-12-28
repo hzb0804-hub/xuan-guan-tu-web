@@ -23,6 +23,14 @@
   <button class="mode-btn" data-mode="online">联机对局</button>
 </nav>
 
+<!-- 对战电脑人数选择（仅对战电脑模式显示）：总人数含我，其余为电脑 -->
+<div id="cpu-bar" class="cpu-bar hidden">
+  <span class="cpu-bar-label">总人数</span>
+  <button class="count-btn active" data-count="2">2人</button>
+  <button class="count-btn" data-count="3">3人</button>
+  <button class="count-btn" data-count="4">4人</button>
+</div>
+
 <!-- 联机面板 -->
 <section id="online-panel" class="panel hidden">
   <div id="online-forms">

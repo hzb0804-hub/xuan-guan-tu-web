@@ -171,14 +171,21 @@ function renderMarkers(positions) {
     el.querySelector('.markers').appendChild(dot);
   });
 }
-/* 两枚陀螺的归属标签：左枚归玩家一、右枚归玩家二；单人时右枚为对家待命 */
-function setTopLabels(list) {
+/* 两枚陀螺的归属标签：左枚归玩家一、右枚归玩家二；单人时右枚为对家待命。
+ * topInfo 可选（本地对战电脑多人时传）：{left, right, leftTurn, rightTurn}，
+ * 右枚代表当前行动的那个电脑。不传时（单人/联机）沿用按座位取前两名的旧口径。 */
+function setTopLabels(list, topInfo) {
   const o0 = $('#top-owner-0'), o1 = $('#top-owner-1');
+  if (topInfo) {
+    if (o0) o0.textContent = topInfo.left;
+    if (o1) o1.textContent = topInfo.right;
+    return;
+  }
   if (o0) o0.textContent = list[0] ? '我方 · ' + list[0].name : '我方';
   if (o1) o1.textContent = list[1] ? '对家 · ' + list[1].name : '对家 · 待命';
 }
-function renderPlayers(list) {
-  setTopLabels(list);
+function renderPlayers(list, topInfo) {
+  setTopLabels(list, topInfo);
   const wrap = $('#players'); wrap.innerHTML = '';
   list.forEach((p, i) => {
     const d = document.createElement('div');
@@ -187,6 +194,13 @@ function renderPlayers(list) {
       `<div class="ppos">${p.out ? '已出局 · 棋子撤下' : p.posName}</div><div class="pchips">${p.chips} 筹</div>`;
     wrap.appendChild(d);
   });
+  if (topInfo) {
+    const w0 = document.getElementById('top-wrap-0');
+    const w1 = document.getElementById('top-wrap-1');
+    if (w0) w0.classList.toggle('turn-now', !!topInfo.leftTurn);
+    if (w1) w1.classList.toggle('turn-now', !!topInfo.rightTurn);
+    return;
+  }
   [0, 1].forEach((i) => {
     const w = document.getElementById('top-wrap-' + i);
     if (w) w.classList.toggle('turn-now', !!(list[i] && list[i].isTurn));
@@ -238,10 +252,20 @@ $('#top-foe').addEventListener('click', () => $('#btn-spin').click());
 /* ---------- 本地模式（单人 / 对战电脑） ---------- */
 let mode = 'solo';
 let local = null;
+/* 对战电脑总人数（含我），可选 2/3/4；电脑按甲乙丙命名 */
+let cpuCount = 2;
+const CPU_NAMES = ['电脑·甲', '电脑·乙', '电脑·丙'];
+/* 本地局代次：重开局时递增，令上一局排队的电脑自动回合与在转陀螺的回调失效 */
+let localSeq = 0;
 function startLocal() {
+  localSeq++;
   const competitive = mode === 'cpu';
   const players = [{ name: '我', pos: 'c0', chips: competitive ? PLAY_CHIPS : START_CHIPS, out: false, human: true }];
-  if (competitive) players.push({ name: '电脑', pos: 'c0', chips: PLAY_CHIPS, out: false, human: false });
+  if (competitive) {
+    for (let i = 0; i < cpuCount - 1; i++) {
+      players.push({ name: CPU_NAMES[i], pos: 'c0', chips: PLAY_CHIPS, out: false, human: false });
+    }
+  }
   local = {
     players, turn: 0, over: false, winner: null, winReason: null,
     pool: competitive ? players.length * POOL_STAKE : 0,
@@ -308,21 +332,50 @@ function standingsText(standings) {
   return standings ? '\n' + standings.map((p) => `第${p.rank}名 ${p.name}：${p.chips}筹`).join('\n') : '';
 }
 function renderLocal() {
-  renderPlayers(local.players.map((p, i) => ({ name: p.name, posName: BY_ID[p.pos].name, chips: p.chips, out: p.out, isTurn: !local.over && local.turn === i })));
-  renderMarkers(local.players.filter((p) => !p.out).map((p) => p.pos));
+  const mapped = local.players.map((p, i) => ({ name: p.name, posName: BY_ID[p.pos].name, chips: p.chips, out: p.out, isTurn: !local.over && local.turn === i }));
+  if (mode === 'cpu') {
+    /* 右枚陀螺归当前行动的电脑：轮到电脑时标签就是它；轮到我时预告下一位
+     * 将行动的电脑；终局后记在胜者（若为电脑）或首位电脑名下。左枚恒归我。 */
+    const turnP = local.players[local.turn];
+    let foe = null;
+    if (local.over) foe = (local.winner && !local.winner.human) ? local.winner : local.players.find((p) => !p.human);
+    else if (!turnP.human) foe = turnP;
+    else foe = local.players[nextActiveLocal(local.turn)];
+    if (foe && foe.human) foe = local.players.find((p) => !p.human);
+    renderPlayers(mapped, {
+      left: '我方 · ' + local.players[0].name,
+      right: foe ? '对家 · ' + foe.name : '对家',
+      leftTurn: !local.over && turnP.human,
+      rightTurn: !local.over && !turnP.human
+    });
+  } else {
+    renderPlayers(mapped);
+  }
+  /* 棋子按座位取色（与玩家卡圆点同色）：出局者以 null 占位，避免其余棋子串色 */
+  renderMarkers(local.players.map((p) => (p.out ? null : p.pos)));
   renderLog(local.log);
-  $('#spin-tip').textContent = local.over
-    ? `本局已结束：${local.winner.name}${local.winReason === '荣归' ? '荣归' : '独存获胜'}`
-    : (mode === 'cpu' ? `彩池 ${local.pool} 筹 · ` : '') + (local.players[local.turn].human ? '轮到你了' : '电脑思考中…');
+  let tip;
+  if (local.over) {
+    tip = `本局已结束：${local.winner.name}${local.winReason === '荣归' ? '荣归' : '独存获胜'}`;
+  } else {
+    const whose = local.players[0].out ? '你已出局 · 观战中'
+      : local.players[local.turn].human ? '轮到你了' : '电脑思考中…';
+    tip = (mode === 'cpu' ? `彩池 ${local.pool} 筹 · ` : '') + whose;
+  }
+  $('#spin-tip').textContent = tip;
   $('#btn-spin').disabled = local.over || !local.players[local.turn].human;
 }
 function spinLocal() {
   if (spinning || !local || local.over) return;
   const p = local.players[local.turn];
-  const spinIdx = local.turn;
+  /* 两枚陀螺一人一枚：我转左枚，任一电脑都转右枚（右枚即「对家」那枚，
+   * 标签随回合换成当前行动电脑的名字，见 renderLocal 的 topInfo） */
+  const spinIdx = p.human ? 0 : 1;
+  const game = local;
   const face = FACES[Math.floor(Math.random() * FACES.length)];
   $('#btn-spin').disabled = true;
   spinTopTo(face, () => {
+    if (game !== local) return; // 旋转期间已重开新局，旧局这一下作废
     const from = BY_ID[p.pos];
     const target = MOVES[p.pos][face];
     $('#last-roll').textContent = `${p.name}：${from.name} 转得「${face}」`;
@@ -351,7 +404,10 @@ function spinLocal() {
     }
     local.turn = nextActiveLocal(local.turn);
     renderLocal();
-    if (!local.over && !local.players[local.turn].human) setTimeout(spinLocal, 1000);
+    if (!local.over && !local.players[local.turn].human) {
+      const seq = localSeq;
+      setTimeout(() => { if (seq === localSeq && local && !local.over) spinLocal(); }, 1000);
+    }
   }, spinIdx);
 }
 
@@ -475,6 +531,7 @@ document.querySelectorAll('.mode-btn').forEach((b) => {
     b.classList.add('active');
     mode = b.dataset.mode;
     $('#online-panel').classList.toggle('hidden', mode !== 'online');
+    $('#cpu-bar').classList.toggle('hidden', mode !== 'cpu');
     $('#last-roll').textContent = '';
     if (mode === 'online') {
       if (creds) { renderOnline(); startPoll(); }
@@ -485,6 +542,17 @@ document.querySelectorAll('.mode-btn').forEach((b) => {
   });
 });
 $('#btn-spin').addEventListener('click', () => { mode === 'online' ? spinOnline() : spinLocal(); });
+
+/* 对战电脑人数选择：点选后按新人数重开本地局（选的正是当前人数则不重开） */
+document.querySelectorAll('.count-btn').forEach((b) => {
+  b.addEventListener('click', () => {
+    const n = Number(b.dataset.count);
+    document.querySelectorAll('.count-btn').forEach((x) => x.classList.toggle('active', x === b));
+    if (n === cpuCount) return;
+    cpuCount = n;
+    if (mode === 'cpu') startLocal();
+  });
+});
 
 /* ---------- 盘面缩放（纯呈现）：放大态盘面约1.95倍宽，置于可拖动的滚动容器里看局部 ---------- */
 const boardWrapEl = document.querySelector('.board-wrap');
