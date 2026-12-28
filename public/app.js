@@ -42,32 +42,82 @@ const ICON_BY_NAME = {
 const ICON_BY_GROUP = {
   '出身': 'scroll', '县衙': 'seal', '儒学': 'book', '州府': 'seal', '盐运': 'jar', '道': 'path',
   '臬司': 'xiezhi', '藩司': 'abacus', '督抚': 'flag', '翰林': 'scroll', '六部': 'hu',
-  '国子监': 'book', '寺监': 'scale', '都察院': 'xiezhi', '内阁': 'belt', '三公': 'qilin'
+  '国子监': 'book', '大理寺': 'scale', '都察院': 'xiezhi', '六科': 'scroll', '通政司': 'seal',
+  '太常寺': 'bell', '光禄寺': 'jar', '太仆寺': 'horse', '鸿胪寺': 'flag',
+  '内阁': 'belt', '三公': 'qilin'
 };
+/* 按官名前缀配图：六部各按部（吏印、户算盘、礼钟磬、兵剑、刑鼎、工规矩），
+ * 翰林书卷、御史獬豸、五寺国子监各从其职掌——新格按此自动覆盖，不缺图标。 */
+const ICON_BY_PREFIX = [
+  ['吏部', 'seal'], ['户部', 'abacus'], ['礼部', 'bell'], ['兵部', 'sword'],
+  ['刑部', 'tripod'], ['工部', 'ruler'], ['翰林', 'scroll'],
+  ['监察御史', 'xiezhi'], ['左都御史', 'xiezhi'], ['左副都御史', 'xiezhi'], ['左佥都御史', 'xiezhi'],
+  ['给事中', 'scroll'], ['通政使', 'seal'], ['大理寺', 'scale'], ['国子监', 'book'],
+  ['太常寺', 'bell'], ['光禄寺', 'jar'], ['太仆寺', 'horse'], ['鸿胪寺', 'flag'],
+  ['庶吉士', 'brush'], ['检讨', 'scroll'], ['编修', 'book'], ['修撰', 'brush'],
+  ['侍读', 'book'], ['侍讲', 'book']
+];
 function iconSVG(cell) {
-  const key = ICON_BY_NAME[cell.name] || ICON_BY_GROUP[cell.group] || 'hu';
+  let key = ICON_BY_NAME[cell.name];
+  if (!key) {
+    const hit = ICON_BY_PREFIX.find(([p]) => cell.name.startsWith(p));
+    if (hit) key = hit[1];
+  }
+  if (!key) key = ICON_BY_GROUP[cell.group] || 'hu';
   return `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON_PATHS[key] || ICON_PATHS.hu}</svg>`;
 }
 
-/* ---------- 盘面渲染 ---------- */
+/* ---------- 盘面渲染：四方格局（同心方环） ----------
+ * LAYOUT 只是排布坐标（百分比，盘面为正方形），不是判词数据（判词在 board.js）。
+ * 四圈官衔呈方形环带四面围合：外圈（出身底边＋地方外官）→ 第二圈（京官初阶
+ * 至郎中）→ 第三圈（京官中阶至左都御史）→ 内圈（六部尚书＋大学士）→ 正中
+ * 三公并列。每圈按「底边左→右、右边下→上、顶边右→左、左边上→下」的螺旋
+ * 顺序摆位，与 LADDER 的仕途次序衔接；每格坐标由 ringRects() 按该边格数均分算出。 */
+function ringRects(inset, thick, counts, names, ring, out) {
+  const S = 100 - inset * 2, seg = S - thick * 2;
+  let i = 0;
+  const put = (x, y, w, h) => { out[names[i]] = { x, y, w, h, ring }; i++; };
+  for (let k = 0; k < counts.bottom; k++) put(inset + (S / counts.bottom) * k, inset + S - thick, S / counts.bottom, thick);
+  for (let k = 0; k < counts.right; k++) put(inset + S - thick, inset + S - thick - (seg / counts.right) * (k + 1), thick, seg / counts.right);
+  for (let k = 0; k < counts.top; k++) put(inset + S - (S / counts.top) * (k + 1), inset, S / counts.top, thick);
+  for (let k = 0; k < counts.left; k++) put(inset, inset + thick + (seg / counts.left) * k, thick, seg / counts.left);
+  return out;
+}
+function buildLayout() {
+  const names = CELLS.map((c) => c.name);
+  const out = {};
+  // 外圈：底边出身16格，右8、顶10、左8为地方外官，共42格
+  ringRects(0, 11.5, { bottom: 16, right: 8, top: 10, left: 8 }, names.slice(0, 42), 'outer', out);
+  // 第二圈：京官初阶至六部郎中28格（底9、右5、顶9、左5）
+  ringRects(11.5, 10, { bottom: 9, right: 5, top: 9, left: 5 }, names.slice(42, 70), '2', out);
+  // 第三圈：京官中阶至左都御史20格（底7、右3、顶7、左3）
+  ringRects(21.5, 9, { bottom: 7, right: 3, top: 7, left: 3 }, names.slice(70, 90), '3', out);
+  // 内圈：六部尚书＋大学士12格（底5、右1、顶5、左1）
+  ringRects(30.5, 8.5, { bottom: 5, right: 1, top: 5, left: 1 }, names.slice(90, 102), '4', out);
+  // 正中三公并列：太傅左、太师中、太保右（中心区为内圈内侧 39%–61% 见方，三格留有余量不压环带）
+  const cw = 7, cx = 50 - cw * 1.5;
+  ['太傅', '太师', '太保'].forEach((n, k) => { out[n] = { x: cx + cw * k, y: 43.5, w: cw, h: 13, ring: 'center' }; });
+  return out;
+}
+const LAYOUT = buildLayout();
 const cellEls = {};
 function makeCell(cell, center) {
   const d = document.createElement('div');
-  d.className = 'cell' + (center ? ' center' : '');
+  const r = LAYOUT[cell.name];
+  d.className = 'cell' + (center ? ' center' : '') + (r ? ' ring-' + r.ring : '');
   d.dataset.group = cell.group;
+  if (r) {
+    d.style.left = r.x + '%'; d.style.top = r.y + '%';
+    d.style.width = r.w + '%'; d.style.height = r.h + '%';
+  }
   d.innerHTML = `<span class="markers"></span><span class="motif">${iconSVG(cell)}</span><div class="cname">${cell.name}</div>`;
   d.addEventListener('click', () => showCell(cell));
   cellEls[cell.id] = d;
   return d;
 }
 (function renderBoard() {
-  const centerNames = ['太傅', '太师', '太保'];
-  const centerRow = $('#center-row');
-  centerNames.forEach((n) => centerRow.appendChild(makeCell(CELLS.find((c) => c.name === n), true)));
-  const origin = $('#origin-row');
-  CELLS.slice(0, 16).forEach((c) => origin.appendChild(makeCell(c, false)));
   const board = $('#board');
-  CELLS.slice(16, CELLS.length - 3).forEach((c) => board.appendChild(makeCell(c, false)));
+  CELLS.forEach((c) => board.appendChild(makeCell(c, c.group === '三公')));
 })();
 function showCell(cell) {
   $('#pop-name').textContent = cell.name;
