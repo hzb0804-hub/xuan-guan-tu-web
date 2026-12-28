@@ -2,7 +2,10 @@
 const { CELLS, MOVES, FACES } = window.BOARD;
 const BY_ID = {}; CELLS.forEach((c) => { BY_ID[c.id] = c; });
 const COLORS = ['#a63a2e', '#2e5f5d', '#b98a2f', '#5d7a4e'];
-const START_CHIPS = 20, MEET_FEE = 2;
+/* 筹经济（与 server.js 同口径）：每人总本金50筹；对战电脑/联机开局
+ * 每人10筹入彩池【本版拟补】，手筹40筹；见礼5筹【原版有据】；
+ * 筹尽出局、胜者领池【本版拟补】。单人无对手，不设彩池与出局。 */
+const START_CHIPS = 50, POOL_STAKE = 10, PLAY_CHIPS = START_CHIPS - POOL_STAKE, MEET_FEE = 5;
 const $ = (s) => document.querySelector(s);
 
 /* ---------- 格子图标（图画式简笔 SVG，按官职身份对应；纯呈现层） ---------- */
@@ -181,7 +184,7 @@ function renderPlayers(list) {
     const d = document.createElement('div');
     d.className = 'pcard' + (p.isTurn ? ' turn' : '');
     d.innerHTML = `<div class="pname"><span class="dot" style="background:${COLORS[i % 4]}"></span>${p.name}</div>` +
-      `<div class="ppos">${p.posName}</div><div class="pchips">${p.chips} 筹</div>`;
+      `<div class="ppos">${p.out ? '已出局 · 棋子撤下' : p.posName}</div><div class="pchips">${p.chips} 筹</div>`;
     wrap.appendChild(d);
   });
   [0, 1].forEach((i) => {
@@ -236,30 +239,81 @@ $('#top-foe').addEventListener('click', () => $('#btn-spin').click());
 let mode = 'solo';
 let local = null;
 function startLocal() {
-  const players = [{ name: '我', pos: 'c0', chips: START_CHIPS, human: true }];
-  if (mode === 'cpu') players.push({ name: '电脑', pos: 'c0', chips: START_CHIPS, human: false });
-  local = { players, turn: 0, over: false, log: ['开局，从白丁起步'] };
+  const competitive = mode === 'cpu';
+  const players = [{ name: '我', pos: 'c0', chips: competitive ? PLAY_CHIPS : START_CHIPS, out: false, human: true }];
+  if (competitive) players.push({ name: '电脑', pos: 'c0', chips: PLAY_CHIPS, out: false, human: false });
+  local = {
+    players, turn: 0, over: false, winner: null, winReason: null,
+    pool: competitive ? players.length * POOL_STAKE : 0,
+    log: [competitive
+      ? `开局，从白丁起步；每人${POOL_STAKE}筹入彩池，彩池共${players.length * POOL_STAKE}筹（彩池为本版拟补）`
+      : '开局，从白丁起步（单人无对手，不设彩池与出局）']
+  };
   renderLocal();
 }
 function meetFeeLocal(mover) {
   const mc = BY_ID[mover.pos];
   if (mc.group === '出身') return;
   local.players.forEach((o) => {
-    if (o === mover) return;
+    if (o === mover || o.out) return;
     const oc = BY_ID[o.pos];
     if (oc.group !== mc.group || oc.idx === mc.idx) return;
     const low = oc.idx < mc.idx ? o : mover, high = oc.idx < mc.idx ? mover : o;
     const pay = Math.min(MEET_FEE, low.chips);
     low.chips -= pay; high.chips += pay;
-    if (pay > 0) local.log.push(`见面钱：${low.name}（${BY_ID[low.pos].name}）付 ${high.name}（${BY_ID[high.pos].name}）${pay}筹`);
+    if (pay > 0) local.log.push(`见礼：${low.name}（${BY_ID[low.pos].name}）付 ${high.name}（${BY_ID[high.pos].name}）${pay}筹`);
   });
 }
+function localStandings() {
+  if (!local.over) return null;
+  const winner = local.players.indexOf(local.winner);
+  return local.players.map((p, i) => ({ ...p, seat: i })).sort((a, b) => {
+    if (a.seat === winner) return -1;
+    if (b.seat === winner) return 1;
+    return b.chips - a.chips || BY_ID[b.pos].idx - BY_ID[a.pos].idx || a.seat - b.seat;
+  }).map((p, i) => ({ ...p, rank: i + 1 }));
+}
+function finishLocal(winner, reason) {
+  if (local.over) return;
+  if (local.pool > 0) {
+    winner.chips += local.pool;
+    local.log.push(`${winner.name} 赢得彩池${local.pool}筹（彩池为本版拟补）`);
+    local.pool = 0;
+  }
+  local.over = true;
+  local.winner = winner;
+  local.winReason = reason;
+  if (mode === 'cpu') {
+    local.log.push('终局结算：' + localStandings().map((p) => `第${p.rank}名 ${p.name} ${p.chips}筹`).join('；'));
+  }
+}
+function markEliminationsLocal() {
+  if (mode !== 'cpu') return;
+  local.players.forEach((p) => {
+    if (!p.out && p.chips <= 0) {
+      p.chips = 0;
+      p.out = true;
+      local.log.push(`${p.name} 筹尽出局，棋子撤下（出局为本版拟补）`);
+    }
+  });
+}
+function nextActiveLocal(from) {
+  for (let step = 1; step <= local.players.length; step++) {
+    const i = (from + step) % local.players.length;
+    if (!local.players[i].out) return i;
+  }
+  return from;
+}
+function standingsText(standings) {
+  return standings ? '\n' + standings.map((p) => `第${p.rank}名 ${p.name}：${p.chips}筹`).join('\n') : '';
+}
 function renderLocal() {
-  renderPlayers(local.players.map((p, i) => ({ name: p.name, posName: BY_ID[p.pos].name, chips: p.chips, isTurn: !local.over && local.turn === i })));
-  renderMarkers(local.players.map((p) => p.pos));
+  renderPlayers(local.players.map((p, i) => ({ name: p.name, posName: BY_ID[p.pos].name, chips: p.chips, out: p.out, isTurn: !local.over && local.turn === i })));
+  renderMarkers(local.players.filter((p) => !p.out).map((p) => p.pos));
   renderLog(local.log);
-  $('#spin-tip').textContent = local.over ? '本局已结束，切换模式或刷新重开' :
-    (local.players[local.turn].human ? '轮到你了' : '电脑思考中…');
+  $('#spin-tip').textContent = local.over
+    ? `本局已结束：${local.winner.name}${local.winReason === '荣归' ? '荣归' : '独存获胜'}`
+    : (mode === 'cpu' ? `彩池 ${local.pool} 筹 · ` : '') + (local.players[local.turn].human ? '轮到你了' : '电脑思考中…');
   $('#btn-spin').disabled = local.over || !local.players[local.turn].human;
 }
 function spinLocal() {
@@ -273,9 +327,12 @@ function spinLocal() {
     const target = MOVES[p.pos][face];
     $('#last-roll').textContent = `${p.name}：${from.name} 转得「${face}」`;
     if (target === 'WIN') {
-      local.over = true;
-      local.log.push(`${p.name} 在太师转得「德」——荣归！全场胜出`);
-      renderLocal(); showWin(`${p.name} 荣归！\n太师掷德，位极人臣，衣锦还乡。`);
+      local.log.push(`${p.name} 在太师转得「德」——荣归！`);
+      if (mode === 'cpu') finishLocal(p, '荣归');
+      else { local.over = true; local.winner = p; local.winReason = '荣归'; }
+      renderLocal();
+      showWin(`${p.name} 荣归！\n太师掷德，位极人臣，衣锦还乡。` +
+        (mode === 'cpu' ? standingsText(localStandings()) : `\n最终筹数：${p.chips}筹`));
       return;
     }
     p.pos = target;
@@ -283,7 +340,16 @@ function spinLocal() {
     local.log.push(`${p.name} 在${from.name}转得「${face}」：${kind} → ${BY_ID[target].name}`);
     if (target !== from.id) meetFeeLocal(p);
     flashCell(target);
-    local.turn = (local.turn + 1) % local.players.length;
+    // 顺序与服务器一致：移动与见礼先结算，再判出局；只剩一人时独存领池。
+    markEliminationsLocal();
+    const active = local.players.filter((x) => !x.out);
+    if (mode === 'cpu' && active.length === 1) {
+      finishLocal(active[0], '独存');
+      renderLocal();
+      showWin(`${active[0].name} 独存获胜！\n其余玩家筹尽出局。` + standingsText(localStandings()));
+      return;
+    }
+    local.turn = nextActiveLocal(local.turn);
     renderLocal();
     if (!local.over && !local.players[local.turn].human) setTimeout(spinLocal, 1000);
   }, spinIdx);
@@ -326,12 +392,13 @@ function renderOnline() {
   $('#room-code').textContent = s.code;
   $('#room-you').textContent = creds.name;
   $('#room-token').textContent = creds.token;
-  $('#room-status').textContent = s.over ? `本局结束：${s.winner} 荣归` :
-    s.started ? `对局中 · 共${s.players.length}人` : `等待入座 · 已${s.players.length}人（2人可开局）`;
+  $('#room-status').textContent = s.over
+    ? `本局结束：${s.winner}${s.winReason === '独存' ? '独存获胜' : '荣归'}`
+    : s.started ? `对局中 · 共${s.players.length}人 · 彩池 ${s.pool} 筹` : `等待入座 · 已${s.players.length}人（2人可开局）`;
   $('#btn-start').classList.toggle('hidden', !(creds.seat === 0 && !s.started));
   $('#btn-restart').classList.toggle('hidden', !(creds.seat === 0 && s.over));
-  renderPlayers(s.players.map((p) => ({ name: p.name, posName: p.posName, chips: p.chips, isTurn: p.isTurn })));
-  renderMarkers(s.players.map((p) => p.pos));
+  renderPlayers(s.players.map((p) => ({ name: p.name, posName: p.posName, chips: p.chips, out: p.out, isTurn: p.isTurn })));
+  renderMarkers(s.players.filter((p) => !p.out).map((p) => p.pos));
   renderLog(s.log.map((l) => l.text));
   if (s.lastRoll) $('#last-roll').textContent = `${s.lastRoll.name}：${s.lastRoll.fromName} 转得「${s.lastRoll.face}」`;
   // 对方刚出字 → 转对方那枚陀螺（仅动画，不参与判定）；首次渲染只记不转
@@ -349,7 +416,10 @@ function renderOnline() {
     myTurn ? '轮到你了' : `等 ${s.players[s.turn].name} 转陀螺`;
   if (s.over && s.winner && !renderOnline._winShown) {
     renderOnline._winShown = true;
-    showWin(`${s.winner} 荣归！\n太师掷德，全场胜出。`);
+    const lines = s.standings ? '\n' + s.standings.map((p) => `第${p.rank}名 ${p.name}：${p.chips}筹`).join('\n') : '';
+    showWin(s.winReason === '独存'
+      ? `${s.winner} 独存获胜！\n其余玩家筹尽出局。${lines}`
+      : `${s.winner} 荣归！\n太师掷德，全场胜出。${lines}`);
   }
   if (!s.over) renderOnline._winShown = false;
 }
