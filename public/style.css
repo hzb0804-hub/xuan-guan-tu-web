@@ -39,6 +39,13 @@ body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--song);
   font-family:var(--kai);font-size:14px;line-height:1.25;writing-mode:vertical-rl;letter-spacing:.18em;
   display:flex;align-items:center;justify-content:center;
   box-shadow:inset 0 0 0 1.5px rgba(249,236,217,.55), 0 1px 4px rgba(90,30,18,.35);transform:rotate(2.5deg)}
+.byline{position:absolute;left:14px;bottom:9px;display:flex;flex-direction:column;align-items:center;gap:3px;
+  font-family:var(--kai);font-size:12.5px;letter-spacing:.3em;color:#6b543a;writing-mode:vertical-rl}
+.byline-seal{display:flex;align-items:center;justify-content:center;width:15px;height:15px;
+  background:linear-gradient(160deg,#b8402f,#9c3226);color:#f9ecd9;border-radius:2px;
+  font-size:10px;letter-spacing:0;writing-mode:horizontal-tb;
+  box-shadow:inset 0 0 0 1px rgba(249,236,217,.55)}
+.credit{text-align:center;color:#77603f;font-size:12px;letter-spacing:.18em;padding:14px 0 20px;font-family:var(--kai)}
 
 /* —— 模式牌匾 —— */
 .modes{display:flex;gap:9px;justify-content:center;padding:14px 10px 6px;flex-wrap:wrap}
@@ -257,6 +264,7 @@ body.has3d .top3d{visibility:hidden}
 @media (max-width:480px){
   .masthead h1{font-size:29px}
   .seal{width:29px;height:38px;font-size:12px;right:8px;top:9px}
+  .byline{left:8px;bottom:7px;font-size:11px}
   .btn.big{font-size:18px;padding:12px 26px}
   /* 3–4人时玩家卡两两换行，卡片收窄避免溢出 */
   .players{gap:6px;padding:10px 6px 4px}
