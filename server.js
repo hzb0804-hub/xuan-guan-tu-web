@@ -12,8 +12,17 @@ const { CELLS, MOVES, FACES, START_ID } = require('./public/board.js');
 
 const CELL_BY_ID = {};
 CELLS.forEach((c) => { CELL_BY_ID[c.id] = c; });
-const START_CHIPS = 20;
-const MEET_FEE = 2; // 见面钱简化：2筹（原版凡例为见礼五筹）
+/* 筹经济（服务器与 public/app.js 本地模式必须同口径）：
+ * - 见礼五筹【原版有据】：牛津藏清刊本《陞官圖》凡例第六条：「凡京外各官
+ *   属晋见上司，应送见礼五筹。」柳向春《记牛津大学所藏的一张“升官图”》
+ *   （中国作家网，2025-06-16）仅转述了这一条钱规则，未刊布其余凡例原文。
+ * - 每人本金50筹、开局入池10筹、荣归/独存者赢池、筹尽出局【本版拟补】：
+ *   这是为使筹能决定去留而设的成局规则，不冒充牛津凡例原文。
+ */
+const START_CHIPS = 50; // 每人总本金
+const POOL_STAKE = 10; // 【本版拟补】开局每人入彩池
+const PLAY_CHIPS = START_CHIPS - POOL_STAKE; // 扣除入池后实际可输付的筹
+const MEET_FEE = 5; // 【原版有据】晋见上司送见礼五筹
 const PUBLIC_DIR = path.join(__dirname, 'public');
 const MIME = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon' };
 
@@ -31,8 +40,21 @@ function newPlayer(name) {
     name: String(name || '无名').slice(0, 12),
     pos: START_ID,
     chips: START_CHIPS,
+    out: false,
     online: true
   };
+}
+function computeStandings(room) {
+  if (!room.over) return null;
+  return room.players.map((p, i) => ({
+    seat: i, name: p.name, chips: p.chips, out: p.out,
+    pos: p.pos, posName: CELL_BY_ID[p.pos].name
+  })).sort((a, b) => {
+    if (a.seat === room.winnerSeat) return -1;
+    if (b.seat === room.winnerSeat) return 1;
+    return b.chips - a.chips ||
+      CELL_BY_ID[b.pos].idx - CELL_BY_ID[a.pos].idx || a.seat - b.seat;
+  }).map((p, i) => ({ ...p, rank: i + 1 }));
 }
 function publicState(room) {
   return {
@@ -40,10 +62,15 @@ function publicState(room) {
     started: room.started,
     over: room.over,
     winner: room.winner,
+    winnerSeat: room.winnerSeat,
+    winReason: room.winReason,
+    pool: room.pool || 0,
+    standings: computeStandings(room),
     turn: room.turn,
     players: room.players.map((p, i) => ({
       seat: i, name: p.name, pos: p.pos, posName: CELL_BY_ID[p.pos].name,
-      chips: p.chips, online: p.online, isHost: i === 0, isTurn: room.started && !room.over && room.turn === i
+      chips: p.chips, out: p.out, online: p.online, isHost: i === 0,
+      isTurn: room.started && !room.over && room.turn === i
     })),
     log: room.log.slice(-60),
     lastRoll: room.lastRoll
@@ -56,12 +83,13 @@ function findPlayer(room, playerId, token) {
 }
 function log(room, text) { room.log.push({ t: Date.now(), text }); }
 
-/* 见面钱：落格后，与同衙门分类（出身除外）的其他玩家比较阶梯高低，低位付高位2筹 */
+/* 见礼（旧称见面钱）：落格后，与同衙门分类（出身除外）的其他在局玩家
+ * 比较阶梯高低，低位付高位5筹；对方只剩不足5筹时付到见底为止。 */
 function applyMeetFee(room, mover) {
   const myCell = CELL_BY_ID[mover.pos];
   if (myCell.group === '出身') return;
   room.players.forEach((other) => {
-    if (other === mover) return;
+    if (other === mover || other.out) return;
     const oc = CELL_BY_ID[other.pos];
     if (oc.group !== myCell.group) return;
     if (oc.idx === myCell.idx) return;
@@ -69,8 +97,55 @@ function applyMeetFee(room, mover) {
     const high = oc.idx < myCell.idx ? mover : other;
     const pay = Math.min(MEET_FEE, low.chips);
     low.chips -= pay; high.chips += pay;
-    if (pay > 0) log(room, `见面钱：${low.name}（${CELL_BY_ID[low.pos].name}）付 ${high.name}（${CELL_BY_ID[high.pos].name}）${pay}筹`);
+    if (pay > 0) log(room, `见礼：${low.name}（${CELL_BY_ID[low.pos].name}）付 ${high.name}（${CELL_BY_ID[high.pos].name}）${pay}筹`);
   });
+}
+function finishGame(room, winner, reason) {
+  if (room.over) return;
+  if (room.pool > 0) {
+    winner.chips += room.pool;
+    log(room, `${winner.name} 赢得彩池${room.pool}筹（彩池为本版拟补）`);
+    room.pool = 0;
+  }
+  room.over = true;
+  room.winner = winner.name;
+  room.winnerSeat = room.players.indexOf(winner);
+  room.winReason = reason;
+  const standings = computeStandings(room);
+  log(room, '终局结算：' + standings.map((p) => `第${p.rank}名 ${p.name} ${p.chips}筹`).join('；'));
+}
+function markEliminations(room) {
+  room.players.forEach((p) => {
+    if (!p.out && p.chips <= 0) {
+      p.chips = 0;
+      p.out = true;
+      log(room, `${p.name} 筹尽出局，棋子撤下（出局为本版拟补）`);
+    }
+  });
+}
+function nextActiveSeat(room, fromSeat) {
+  for (let step = 1; step <= room.players.length; step++) {
+    const seat = (fromSeat + step) % room.players.length;
+    if (!room.players[seat].out) return seat;
+  }
+  return fromSeat;
+}
+function resetGame(room) {
+  room.players.forEach((p) => {
+    p.pos = START_ID;
+    p.chips = PLAY_CHIPS;
+    p.out = false;
+  });
+  // 账目口径：每人总本金50筹，其中10筹入池，故手筹40筹；全场守恒为
+  // 玩家手筹之和 + 彩池 = 人数 × 50。终局赢家领池后，彩池归零而总额不变。
+  room.pool = room.players.length * POOL_STAKE;
+  room.started = true;
+  room.over = false;
+  room.winner = null;
+  room.winnerSeat = null;
+  room.winReason = null;
+  room.turn = 0;
+  room.lastRoll = null;
 }
 
 function doSpin(room, seat) {
@@ -80,18 +155,25 @@ function doSpin(room, seat) {
   const target = MOVES[player.pos][face];
   room.lastRoll = { seat, name: player.name, face, fromName: from.name };
   if (target === 'WIN') {
-    room.over = true; room.winner = player.name;
-    log(room, `${player.name} 在太师转得「德」——荣归！全场胜出`);
-    return { face, win: true };
+    log(room, `${player.name} 在太师转得「德」——荣归！`);
+    finishGame(room, player, '荣归');
+    return { face, win: true, reason: room.winReason };
   }
   player.pos = target;
   const to = CELL_BY_ID[target];
   const kind = face === '德' ? '超迁' : face === '才' ? '升迁' : face === '功' ? '留任' : '降黜';
   log(room, `${player.name} 在${from.name}转得「${face}」：${kind} → ${to.name}`);
   if (target !== from.id) applyMeetFee(room, player);
-  // 轮到下一位
-  room.turn = (room.turn + 1) % room.players.length;
-  return { face, win: false };
+  // 顺序：先完成移动与见礼支付，再统一判筹尽出局；若只剩一位在局者，
+  // 该人以「独存」终局并领走彩池。否则回合跳过所有已出局者。
+  markEliminations(room);
+  const active = room.players.filter((p) => !p.out);
+  if (active.length === 1) {
+    finishGame(room, active[0], '独存');
+    return { face, win: false, gameOver: true, reason: room.winReason };
+  }
+  room.turn = nextActiveSeat(room, seat);
+  return { face, win: false, gameOver: false };
 }
 
 /* ---------- HTTP ---------- */
@@ -120,7 +202,7 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'POST' && !code) {
       const roomCode = newCode();
       const host = newPlayer(body.name);
-      const room = { code: roomCode, players: [host], started: false, over: false, winner: null, turn: 0, log: [], lastRoll: null, createdAt: Date.now() };
+      const room = { code: roomCode, players: [host], started: false, over: false, winner: null, winnerSeat: null, winReason: null, pool: 0, turn: 0, log: [], lastRoll: null, createdAt: Date.now() };
       rooms.set(roomCode, room);
       log(room, `${host.name} 建房，房号 ${roomCode}`);
       return sendJson(res, 200, { code: roomCode, playerId: host.id, token: host.token, seat: 0, state: publicState(room) });
@@ -159,23 +241,24 @@ const server = http.createServer(async (req, res) => {
     }
     if (req.method === 'POST' && action === 'start') {
       if (seat !== 0) return sendJson(res, 403, { error: '只有房主能开始游戏' });
+      if (room.started) return sendJson(res, 409, { error: '已经开局' });
       if (room.players.length < 2) return sendJson(res, 409, { error: '至少2人才能开局' });
-      room.started = true; room.turn = 0;
-      log(room, `开局！${room.players.length}人同场，从白丁起步`);
+      resetGame(room);
+      log(room, `开局！${room.players.length}人同场，从白丁起步；每人10筹入彩池，彩池共${room.pool}筹（彩池为本版拟补）`);
       return sendJson(res, 200, { state: publicState(room) });
     }
     if (req.method === 'POST' && action === 'spin') {
       if (!room.started) return sendJson(res, 409, { error: '尚未开局' });
       if (room.over) return sendJson(res, 409, { error: '本局已结束' });
+      if (player.out) return sendJson(res, 403, { error: '你已筹尽出局，不能再转陀螺' });
       if (room.turn !== seat) return sendJson(res, 403, { error: `还没轮到你（当前是 ${room.players[room.turn].name}）` });
       const result = doSpin(room, seat);
       return sendJson(res, 200, { result, state: publicState(room) });
     }
     if (req.method === 'POST' && action === 'restart') {
       if (seat !== 0) return sendJson(res, 403, { error: '只有房主能重开' });
-      room.players.forEach((p) => { p.pos = START_ID; p.chips = START_CHIPS; });
-      room.started = true; room.over = false; room.winner = null; room.turn = 0; room.lastRoll = null;
-      log(room, '房主重开一局');
+      resetGame(room);
+      log(room, `房主重开一局；每人10筹入彩池，彩池共${room.pool}筹（彩池为本版拟补）`);
       return sendJson(res, 200, { state: publicState(room) });
     }
     return sendJson(res, 404, { error: '未知接口' });
