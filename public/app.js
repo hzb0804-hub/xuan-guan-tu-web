@@ -86,31 +86,56 @@ function ringRects(inset, thick, counts, names, ring, out) {
 function buildLayout() {
   const names = CELLS.map((c) => c.name);
   const out = {};
-  // 外圈：底边出身16格，右8、顶10、左8为地方外官，共42格
-  ringRects(0, 11.5, { bottom: 16, right: 8, top: 10, left: 8 }, names.slice(0, 42), 'outer', out);
+  // 疏朗化配比：中心区由旧版 22% 见方收紧到 15% 见方（42.5%–57.5%），
+  // 省出的面积全分给四圈环带（带宽 12.5 / 11 / 10 / 9，均厚于旧版），格子随之变大。
+  // 外圈：底边出身16格，右7、顶12、左7为地方外官，共42格（两侧各让1格给顶边，侧格更高不挤）
+  ringRects(0, 12.5, { bottom: 16, right: 7, top: 12, left: 7 }, names.slice(0, 42), 'outer', out);
   // 第二圈：京官初阶至六部郎中28格（底9、右5、顶9、左5）
-  ringRects(11.5, 10, { bottom: 9, right: 5, top: 9, left: 5 }, names.slice(42, 70), '2', out);
+  ringRects(12.5, 11, { bottom: 9, right: 5, top: 9, left: 5 }, names.slice(42, 70), '2', out);
   // 第三圈：京官中阶至左都御史20格（底7、右3、顶7、左3）
-  ringRects(21.5, 9, { bottom: 7, right: 3, top: 7, left: 3 }, names.slice(70, 90), '3', out);
+  ringRects(23.5, 10, { bottom: 7, right: 3, top: 7, left: 3 }, names.slice(70, 90), '3', out);
   // 内圈：六部尚书＋大学士12格（底5、右1、顶5、左1）
-  ringRects(30.5, 8.5, { bottom: 5, right: 1, top: 5, left: 1 }, names.slice(90, 102), '4', out);
-  // 正中三公并列：太傅左、太师中、太保右（中心区为内圈内侧 39%–61% 见方，三格留有余量不压环带）
-  const cw = 7, cx = 50 - cw * 1.5;
-  ['太傅', '太师', '太保'].forEach((n, k) => { out[n] = { x: cx + cw * k, y: 43.5, w: cw, h: 13, ring: 'center' }; });
+  ringRects(33.5, 9, { bottom: 5, right: 1, top: 5, left: 1 }, names.slice(90, 102), '4', out);
+  // 正中三公并列：太傅左、太师中、太保右，紧贴中心区（42.5%–57.5%），四周只留一线余白
+  const cw = 4.9, cx = 50 - cw * 1.5;
+  ['太傅', '太师', '太保'].forEach((n, k) => { out[n] = { x: cx + cw * k, y: 43.25, w: cw, h: 13.5, ring: 'center' }; });
   return out;
 }
 const LAYOUT = buildLayout();
+/* 格间留白：每格在自身矩形内四边各让出 GAP/2，格与格、圈与圈之间便露出盘面底色作间隔 */
+const CELL_GAP = 0.6;
 const cellEls = {};
+/* 格名按语义断行（纯呈现层）：衙门前缀一行、职名一行，绝不在职名中间断字。
+ * 如 工部/员外郎、吏部/郎中、盐运/判官、建极殿/大学士、监察/御史、国子监/祭酒。
+ * 短名（≤3字）保持一行；三公在中心格里逐字竖列（原图式）。 */
+function displayNameHTML(cell, center) {
+  const name = cell.name;
+  if (center) return name.split('').map((ch) => `<span class="cn-line">${ch}</span>`).join('');
+  let parts = null;
+  const mBu = name.match(/^(吏部|户部|礼部|兵部|刑部|工部)(.+)$/);
+  const mSi = name.match(/^(国子监|大理寺|太常寺|光禄寺|太仆寺|鸿胪寺)(.+)$/);
+  if (name.length > 3 && name.endsWith('大学士')) parts = [name.slice(0, -3), '大学士'];
+  else if (mBu) parts = [mBu[1], mBu[2]];
+  else if (mSi) parts = [mSi[1], mSi[2]];
+  else if (name.length > 2 && name.endsWith('御史')) parts = [name.slice(0, -2), '御史'];
+  else if (name.length > 2 && name.endsWith('学士')) parts = [name.slice(0, -2), '学士'];
+  else if (name === '盐运判官') parts = ['盐运', '判官'];
+  else if (name.length > 3 && name.startsWith('按察')) parts = ['按察', name.slice(2)];
+  else if (name.length > 3 && name.startsWith('布政')) parts = ['布政', name.slice(2)];
+  if (!parts) return `<span class="cn-line">${name}</span>`;
+  return parts.map((p) => `<span class="cn-line">${p}</span>`).join('');
+}
 function makeCell(cell, center) {
   const d = document.createElement('div');
   const r = LAYOUT[cell.name];
   d.className = 'cell' + (center ? ' center' : '') + (r ? ' ring-' + r.ring : '');
   d.dataset.group = cell.group;
   if (r) {
-    d.style.left = r.x + '%'; d.style.top = r.y + '%';
-    d.style.width = r.w + '%'; d.style.height = r.h + '%';
+    const g = CELL_GAP / 2;
+    d.style.left = (r.x + g) + '%'; d.style.top = (r.y + g) + '%';
+    d.style.width = (r.w - CELL_GAP) + '%'; d.style.height = (r.h - CELL_GAP) + '%';
   }
-  d.innerHTML = `<span class="markers"></span><span class="motif">${iconSVG(cell)}</span><div class="cname">${cell.name}</div>`;
+  d.innerHTML = `<span class="markers"></span><span class="motif">${iconSVG(cell)}</span><div class="cname">${displayNameHTML(cell, center)}</div>`;
   d.addEventListener('click', () => showCell(cell));
   cellEls[cell.id] = d;
   return d;
@@ -390,6 +415,18 @@ document.querySelectorAll('.mode-btn').forEach((b) => {
   });
 });
 $('#btn-spin').addEventListener('click', () => { mode === 'online' ? spinOnline() : spinLocal(); });
+
+/* ---------- 盘面缩放（纯呈现）：放大态盘面约1.95倍宽，置于可拖动的滚动容器里看局部 ---------- */
+const boardWrapEl = document.querySelector('.board-wrap');
+const boardScrollEl = $('#board-scroll');
+$('#btn-zoom').addEventListener('click', () => {
+  const on = boardWrapEl.classList.toggle('zoomed');
+  $('#btn-zoom').textContent = on ? '还原' : '放大盘面';
+  if (on) requestAnimationFrame(() => {
+    boardScrollEl.scrollLeft = (boardScrollEl.scrollWidth - boardScrollEl.clientWidth) / 2;
+    boardScrollEl.scrollTop = (boardScrollEl.scrollHeight - boardScrollEl.clientHeight) / 2;
+  });
+});
 
 startLocal();
 if (creds) { /* 有旧座位时切到联机页签会自动恢复 */ }

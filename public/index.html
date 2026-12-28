@@ -103,8 +103,13 @@
 
 <!-- 盘面 -->
 <main class="board-wrap">
-  <div class="board" id="board" aria-label="选官图盘面（四方格局）">
-    <div class="board-core" aria-hidden="true"><span>陞官圖</span></div>
+  <div class="board-tools">
+    <button id="btn-zoom" class="btn ghost zoom-btn">放大盘面</button>
+  </div>
+  <div class="board-scroll" id="board-scroll">
+    <div class="board" id="board" aria-label="选官图盘面（四方格局）">
+      <div class="board-core" aria-hidden="true"><span>陞官圖</span></div>
+    </div>
   </div>
   <p class="board-note">盘面照原图四方格局：出身列于外圈底边，四圈官衔四面围合，三公居正中。点任意格子可看它的四栏判词。</p>
 </main>
