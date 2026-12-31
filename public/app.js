@@ -1,6 +1,6 @@
 'use strict';
 const { CELLS, MOVES, FACES, TRANSCRIPT, BANNERS } = window.BOARD;
-const { NAME_JA, GLOSS_JA, GLOSS_ZH, GROUP_JA, FACE_JA, NOTE_ZH } = window.GLOSS || {};
+const { NAME_JA, GLOSS_JA, GLOSS_ZH, GROUP_JA, FACE_JA, NOTE_ZH, SRC } = window.GLOSS || {};
 const I18N = window.I18N || { STR: { zh: {}, ja: {} }, translateError: (m) => m, translateOnlineLog: (t) => t };
 /* 界面语言：localStorage 持久化，默认中文。格名与面字的数据键恒为中文，
  * 日语只是呈现层（NAME_JA／FACE_JA 换字形），board.js 数据一字不动。 */
@@ -195,6 +195,28 @@ function showCell(cell) {
     glossEl.classList.add('hidden'); glossEl.textContent = '';
   }
   const ul = $('#pop-moves'); ul.innerHTML = '';
+  /* 文献原文行（SRC）：置于本语言说明／解说正下方（中文在 pop-note 后、
+   * 日语在 pop-gloss 后，故按语言把元素移到对应位置）。丙类查无此名者
+   * 标明「查无此名」并注明所引为对照原文；无 SRC 条目的格（白丁、案首）
+   * 不显示此行。原文汉字两语皆照录不译。 */
+  const srcEl = $('#pop-src');
+  const s = SRC && SRC[cell.name];
+  if (s) {
+    if (lang === 'ja') {
+      glossEl.after(srcEl);
+      srcEl.textContent = s.rel
+        ? `原名は史書に見当たらない。対照：「${s.q}」（出典：『明史』${s.fromJa}）`
+        : `原文：「${s.q}」（出典：『明史』${s.fromJa}）`;
+    } else {
+      noteEl.after(srcEl);
+      srcEl.textContent = s.rel
+        ? `查无此名。对照：「${s.q}」（『明史·${s.from}』）`
+        : `原文：「${s.q}」（『明史·${s.from}』）`;
+    }
+    srcEl.classList.remove('hidden');
+  } else {
+    srcEl.classList.add('hidden'); srcEl.textContent = '';
+  }
   FACES.forEach((f) => {
     const t = MOVES[cell.id][f];
     const li = document.createElement('li');
