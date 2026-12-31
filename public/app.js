@@ -1,5 +1,5 @@
 'use strict';
-const { CELLS, MOVES, FACES } = window.BOARD;
+const { CELLS, MOVES, FACES, TRANSCRIPT } = window.BOARD;
 const BY_ID = {}; CELLS.forEach((c) => { BY_ID[c.id] = c; });
 const COLORS = ['#a63a2e', '#2e5f5d', '#b98a2f', '#5d7a4e'];
 /* 筹经济（与 server.js 同口径）：每人总本金50筹；对战电脑/联机开局
@@ -44,6 +44,7 @@ const ICON_BY_NAME = {
 };
 const ICON_BY_GROUP = {
   '出身': 'scroll', '县衙': 'seal', '儒学': 'book', '州府': 'seal', '盐运': 'jar', '道': 'path',
+  '京县': 'seal', '顺天府': 'seal', '道司': 'path', '钦天监': 'bell', '京卿': 'belt',
   '臬司': 'xiezhi', '藩司': 'abacus', '督抚': 'flag', '翰林': 'scroll', '六部': 'hu',
   '国子监': 'book', '大理寺': 'scale', '都察院': 'xiezhi', '六科': 'scroll', '通政司': 'seal',
   '太常寺': 'bell', '光禄寺': 'jar', '太仆寺': 'horse', '鸿胪寺': 'flag',
@@ -72,10 +73,11 @@ function iconSVG(cell) {
 
 /* ---------- 盘面渲染：四方格局（同心方环） ----------
  * LAYOUT 只是排布坐标（百分比，盘面为正方形），不是判词数据（判词在 board.js）。
- * 四圈官衔呈方形环带四面围合：外圈（出身底边＋地方外官）→ 第二圈（京官初阶
- * 至郎中）→ 第三圈（京官中阶至左都御史）→ 内圈（六部尚书＋大学士）→ 正中
- * 三公并列。每圈按「底边左→右、右边下→上、顶边右→左、左边上→下」的螺旋
- * 顺序摆位，与 LADDER 的仕途次序衔接；每格坐标由 ringRects() 按该边格数均分算出。 */
+ * 三圈官衔呈方形环带四面围合：外圈（出身底边＋低阶外官）→ 第二圈（中阶
+ * 京官外官）→ 内圈（高阶京官、督抚尚书）→ 正中三公并列。格名与次序照
+ * 原图转录（board.js LADDER，共81格）。每圈按「底边左→右、右边下→上、
+ * 顶边右→左、左边上→下」的螺旋顺序摆位，与 LADDER 的仕途次序衔接；
+ * 每格坐标由 ringRects() 按该边格数均分算出。 */
 function ringRects(inset, thick, counts, names, ring, out) {
   const S = 100 - inset * 2, seg = S - thick * 2;
   let i = 0;
@@ -89,19 +91,16 @@ function ringRects(inset, thick, counts, names, ring, out) {
 function buildLayout() {
   const names = CELLS.map((c) => c.name);
   const out = {};
-  // 疏朗化配比：中心区由旧版 22% 见方收紧到 15% 见方（42.5%–57.5%），
-  // 省出的面积全分给四圈环带（带宽 12.5 / 11 / 10 / 9，均厚于旧版），格子随之变大。
-  // 外圈：底边出身16格，右7、顶12、左7为地方外官，共42格（两侧各让1格给顶边，侧格更高不挤）
-  ringRects(0, 12.5, { bottom: 16, right: 7, top: 12, left: 7 }, names.slice(0, 42), 'outer', out);
-  // 第二圈：京官初阶至六部郎中28格（底9、右5、顶9、左5）
-  ringRects(12.5, 11, { bottom: 9, right: 5, top: 9, left: 5 }, names.slice(42, 70), '2', out);
-  // 第三圈：京官中阶至左都御史20格（底7、右3、顶7、左3）
-  ringRects(23.5, 10, { bottom: 7, right: 3, top: 7, left: 3 }, names.slice(70, 90), '3', out);
-  // 内圈：六部尚书＋大学士12格（底5、右1、顶5、左1）
-  ringRects(33.5, 9, { bottom: 5, right: 1, top: 5, left: 1 }, names.slice(90, 102), '4', out);
-  // 正中三公并列：太傅左、太师中、太保右，紧贴中心区（42.5%–57.5%），四周只留一线余白
-  const cw = 4.9, cx = 50 - cw * 1.5;
-  ['太傅', '太师', '太保'].forEach((n, k) => { out[n] = { x: cx + cw * k, y: 43.25, w: cw, h: 13.5, ring: 'center' }; });
+  // 三圈环带（带宽 13 / 12 / 11），中心区 36%–64% 见方留给三公与图题。
+  // 外圈：底边出身16格，右5、顶10、左5为低阶外官，共36格
+  ringRects(0, 13, { bottom: 16, right: 5, top: 10, left: 5 }, names.slice(0, 36), 'outer', out);
+  // 第二圈：中阶京官外官24格（底8、右4、顶8、左4）
+  ringRects(13, 12, { bottom: 8, right: 4, top: 8, left: 4 }, names.slice(36, 60), '2', out);
+  // 内圈：高阶京官、督抚尚书18格（底7、右2、顶7、左2）
+  ringRects(25, 11, { bottom: 7, right: 2, top: 7, left: 2 }, names.slice(60, 78), '3', out);
+  // 正中三公并列：太傅左、太师中、太保右，居中心区（36%–64%）正中
+  const cw = 8.4, cx = 50 - cw * 1.5;
+  ['太傅', '太师', '太保'].forEach((n, k) => { out[n] = { x: cx + cw * k, y: 43.5, w: cw, h: 13, ring: 'center' }; });
   return out;
 }
 const LAYOUT = buildLayout();
@@ -154,7 +153,9 @@ function showCell(cell) {
   FACES.forEach((f) => {
     const t = MOVES[cell.id][f];
     const li = document.createElement('li');
-    li.textContent = `${f} → ${t === 'WIN' ? '荣归（胜出）' : BY_ID[t].name}`;
+    const src = TRANSCRIPT && TRANSCRIPT[cell.id] ? TRANSCRIPT[cell.id][f] : '';
+    const tag = src === '拟' ? '（拟补）' : src === '省' ? '（原图省称）' : '';
+    li.textContent = `${f} → ${t === 'WIN' ? '荣归（胜出）' : BY_ID[t].name}${tag}`;
     ul.appendChild(li);
   });
   $('#cell-pop').classList.remove('hidden');
