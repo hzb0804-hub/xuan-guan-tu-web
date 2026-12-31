@@ -11,22 +11,26 @@
   <div class="scroll-bar top-bar"></div>
   <div class="mast-inner">
     <h1>选官图</h1>
-    <p class="sub">陞官圖 · 彩选格 — 从白丁到太师</p>
+    <p class="sub" data-i18n="sub">陞官圖 · 彩选格 — 从白丁到太师</p>
     <span class="seal" aria-hidden="true">陞官</span>
     <span class="byline">鷺白秋<span class="byline-seal" aria-hidden="true">秋</span></span>
   </div>
   <div class="scroll-bar bottom-bar"></div>
 </header>
 
-<nav class="modes" role="tablist">
-  <button class="mode-btn active" data-mode="solo">一人独行</button>
-  <button class="mode-btn" data-mode="cpu">对战电脑</button>
-  <button class="mode-btn" data-mode="online">联机对局</button>
-</nav>
+<div class="lang-bar" role="group" aria-label="语言 / 言語">
+  <button id="lang-zh" class="lang-btn active">中文</button>
+  <button id="lang-ja" class="lang-btn">日本語</button>
+</div>
 
+<nav class="modes" role="tablist">
+  <button class="mode-btn active" data-mode="solo" data-i18n="modeSolo">一人独行</button>
+  <button class="mode-btn" data-mode="cpu" data-i18n="modeCpu">对战电脑</button>
+  <button class="mode-btn" data-mode="online" data-i18n="modeOnline">联机对局</button>
+</nav>
 <!-- 对战电脑人数选择（仅对战电脑模式显示）：总人数含我，其余为电脑 -->
 <div id="cpu-bar" class="cpu-bar hidden">
-  <span class="cpu-bar-label">总人数</span>
+  <span class="cpu-bar-label" data-i18n="cpuCountLabel">总人数</span>
   <button class="count-btn active" data-count="2">2人</button>
   <button class="count-btn" data-count="3">3人</button>
   <button class="count-btn" data-count="4">4人</button>
@@ -36,28 +40,28 @@
 <section id="online-panel" class="panel hidden">
   <div id="online-forms">
     <div class="form-row">
-      <input id="my-name" type="text" maxlength="12" placeholder="你的名字" autocomplete="off">
+      <input id="my-name" type="text" maxlength="12" placeholder="你的名字" data-i18n-ph="phName" autocomplete="off">
     </div>
     <div class="form-row">
-      <button id="btn-create" class="btn">创建房间</button>
+      <button id="btn-create" class="btn" data-i18n="btnCreate">创建房间</button>
     </div>
     <div class="form-row">
-      <input id="join-code" type="text" inputmode="numeric" maxlength="6" placeholder="6位房号" autocomplete="off">
-      <button id="btn-join" class="btn">加入房间</button>
+      <input id="join-code" type="text" inputmode="numeric" maxlength="6" placeholder="6位房号" data-i18n-ph="phCode" autocomplete="off">
+      <button id="btn-join" class="btn" data-i18n="btnJoin">加入房间</button>
     </div>
     <div class="form-row">
-      <input id="rejoin-token" type="text" inputmode="numeric" maxlength="4" placeholder="回座口令（掉线重回用）" autocomplete="off">
-      <button id="btn-rejoin" class="btn ghost">凭口令回座</button>
+      <input id="rejoin-token" type="text" inputmode="numeric" maxlength="4" placeholder="回座口令（掉线重回用）" data-i18n-ph="phToken" autocomplete="off">
+      <button id="btn-rejoin" class="btn ghost" data-i18n="btnRejoin">凭口令回座</button>
     </div>
-    <p class="hint">掉线重回：在房号栏填原房号、名字栏填原名、再填入座时领到的4位回座口令。</p>
+    <p class="hint" data-i18n="onlineHint">掉线重回：在房号栏填原房号、名字栏填原名、再填入座时领到的4位回座口令。</p>
   </div>
   <div id="online-info" class="hidden">
-    <p>房号 <strong id="room-code" class="code"></strong> · 你是 <strong id="room-you"></strong> · 回座口令 <strong id="room-token" class="code"></strong></p>
+    <p><span data-i18n="roomCodeLabel">房号</span> <strong id="room-code" class="code"></strong> · <span data-i18n="roomYouLabel">你是</span> <strong id="room-you"></strong> · <span data-i18n="roomTokenLabel">回座口令</span> <strong id="room-token" class="code"></strong></p>
     <p id="room-status" class="hint"></p>
     <div class="form-row">
-      <button id="btn-start" class="btn hidden">开始游戏（房主）</button>
-      <button id="btn-restart" class="btn ghost hidden">重开一局（房主）</button>
-      <button id="btn-leave" class="btn ghost">离开房间</button>
+      <button id="btn-start" class="btn hidden" data-i18n="btnStart">开始游戏（房主）</button>
+      <button id="btn-restart" class="btn ghost hidden" data-i18n="btnRestart">重开一局（房主）</button>
+      <button id="btn-leave" class="btn ghost" data-i18n="btnLeave">离开房间</button>
     </div>
   </div>
   <p id="online-error" class="error"></p>
@@ -80,7 +84,7 @@
         <div class="handle"></div>
       </div>
       <div class="shadow"></div>
-      <p class="top-owner" id="top-owner-0">我方</p>
+      <p class="top-owner" id="top-owner-0" data-i18n="ownerMe">我方</p>
     </div>
     <div class="top-wrap" id="top-wrap-1">
       <div class="top3d-host" id="top-host-1"></div>
@@ -96,13 +100,13 @@
         <div class="handle"></div>
       </div>
       <div class="shadow"></div>
-      <p class="top-owner" id="top-owner-1">对家</p>
+      <p class="top-owner" id="top-owner-1" data-i18n="ownerFoe">对家</p>
     </div>
   </div>
   <div class="spin-row">
-    <button id="btn-spin" class="btn big">转陀螺</button>
+    <button id="btn-spin" class="btn big" data-i18n="spin">转陀螺</button>
     <button id="btn-sound" class="btn ghost sound-btn">音效：开</button>
-    <p id="spin-tip" class="hint">轮到你时，点陀螺或按钮</p>
+    <p id="spin-tip" class="hint" data-i18n="spinTipDefault">轮到你时，点陀螺或按钮</p>
   </div>
   <p id="last-roll" class="last-roll"></p>
 </section>
@@ -113,14 +117,14 @@
 <!-- 盘面 -->
 <main class="board-wrap">
   <div class="board-tools">
-    <button id="btn-zoom" class="btn ghost zoom-btn">放大盘面</button>
+    <button id="btn-zoom" class="btn ghost zoom-btn" data-i18n="zoomIn">放大盘面</button>
   </div>
   <div class="board-scroll" id="board-scroll">
     <div class="board" id="board" aria-label="选官图盘面（四方格局）">
       <div class="board-core" aria-hidden="true"><span>陞官圖</span></div>
     </div>
   </div>
-  <p class="board-note">盘面照原图四方格局：出身列于外圈底边，四圈官衔四面围合，三公居正中。格上朱红标牌照原图分类大牌（组首格挂大牌、每格带小签）。点任意格子可看它的四栏判词。</p>
+  <p class="board-note" data-i18n="boardNote">盘面照原图四方格局：出身列于外圈底边，四圈官衔四面围合，三公居正中。格上朱红小签照原图分类大牌。点任意格子可看它的四栏判词。</p>
 </main>
 
 <!-- 判词弹层 -->
@@ -128,30 +132,48 @@
   <button class="pop-close" id="pop-close">×</button>
   <h3 id="pop-name"></h3>
   <p id="pop-group" class="hint"></p>
+  <p id="pop-note" class="hint hidden"></p>
   <ul id="pop-moves"></ul>
+  <p id="pop-gloss" class="pop-gloss hidden"></p>
 </div>
 
 <!-- 记录 -->
 <section class="log-wrap">
-  <h2>仕途记录</h2>
+  <h2 data-i18n="logTitle">仕途记录</h2>
   <ul id="log" class="log"></ul>
 </section>
 
 <!-- 规则 -->
 <section class="rules">
-  <h2>游戏规则</h2>
+  <h2 data-i18n="rulesTitle">游戏规则</h2>
+  <div id="rules-zh">
   <ol>
     <li>从白丁起步。转四面陀螺，出德、才、功、赃一字，照你所在格的那一栏判词直接跳过去，不是一格一格走。</li>
     <li>判词照原图转录：全盘81格，每格四栏都是原图上写定的去处，照字飞跳。例如状元掷功入翰林学士（本盘省作「学士」）、都御史掷德直进太傅、太傅掷德进太师。官途有快有慢，全看落点与出字。</li>
     <li>太师判词：德荣归、才加俸（留任）、功不动、赃尚书。荣归仍只有太师掷德一处。</li>
-    <li>分类标牌：原图各官途列头挂朱红大牌，本盘照样加回——组首格格边挂大牌，每格底部带同名小签。牌名中天官六部、翰林院、都察院、藩宪、总督、府尹、外州七种逐字核读自原图照片；京縣、外縣、九卿据同版系陞官圖的单位表旁证（台湾历史博物馆藏品说明等）；其余各组沿用盘面分类名。核读记录另存研究笔记《分类标牌》。</li>
-    <li>拟补说明：原图照片漫漶，约三分之二判词逐字读定；少数格栏读不出（多在盘面右上与翰林行末段），已按品级逻辑补齐，点开格子看判词时标「拟补」者即是。学士、学院、教谕、监正、副使、正卿六格只见于别格的判词去处，其本格判词为拟补。</li>
+    <li>分类标牌：原图各官途列头挂朱红大牌，本盘照样加回——每格底部带同名小签。牌名中天官六部、翰林院、都察院、藩宪、总督、府尹、外州七种逐字核读自原图照片；京縣、外縣、九卿据同版系陞官圖的单位表旁证（台湾历史博物馆藏品说明等）；其余各组沿用盘面分类名。核读记录另存研究笔记《分类标牌》。</li>
+    <li>拟补说明：原图照片漫漶，约三分之二判词逐字读定；少数格栏读不出（多在盘面右上与翰林行末段），已按品级逻辑补齐，点开格子看判词时标「拟补」者即是。学士、学院、教谕、监正、按察副使、正卿六格只见于别格的判词去处，其本格判词为拟补。</li>
     <li>见礼五筹【原版有据】：落入与他人同衙门的格子，官低的付官高的5筹，不足5筹付到见底。牛津藏清刊本凡例第六条作「晋见上司，应送见礼五筹」。</li>
     <li>彩池【本版拟补】：对战电脑与联机每人本金50筹，开局入池10筹，手筹40筹；荣归或独存者赢走全池。单人无对手，不设彩池。</li>
     <li>出局与结算【本版拟补】：筹尽即出局并撤下棋子，回合跳过；只剩一人时独存获胜。终局胜者第一，其余按最终筹数排名。单人不设出局。</li>
     <li>联机：房主建房得6位房号，2–4人凭房号入座；只有轮到的在局玩家能转陀螺；掉线凭房号＋原名＋回座口令重回。</li>
   </ol>
   <p class="hint">源流：唐房千里《骰子选格》（开成三年），宋称彩选格，明倪元璐照时制编《百官铎》。</p>
+  </div>
+  <div id="rules-ja" class="hidden">
+  <ol>
+    <li>白丁から始める。四面の独楽を回して徳・才・功・贓のどれかが出たら、今いるマスのその欄の判詞（行き先）に直接跳ぶ。一マスずつ進むのではない。</li>
+    <li>判詞は原図の転録による。全盤81マス、各マスの四欄すべて原図に書かれた行き先で、その文字通りに跳ぶ。例えば状元で「功」が出ると翰林学士（盤面では「学士」と省称）へ、都御史で「徳」が出ると太傅へ直行し、太傅で「徳」が出ると太師に進む。官途の速さは落点と出た字次第。</li>
+    <li>太師の判詞：徳＝栄帰、才＝加俸（留任）、功＝不動、贓＝尚書。栄帰は太師で「徳」が出た場合のみ。</li>
+    <li>分類標牌：原図では各官途の列の先頭に朱紅の大牌が掛かっており、本盤でも各マスの下部に同名の小札を付けた。牌名のうち天官六部・翰林院・都察院・藩憲・總督・府尹・外州の七種は原図写真から一字ずつ確認したもの。京縣・外縣・九卿は同版系の陞官圖の単位表（台湾歴史博物館の所蔵品説明など）による傍証。その他の組は盤面の分類名を用いている。確認の記録は研究ノート『分類標牌』に別途保存。</li>
+    <li>擬補の説明：原図写真は摩耗しており、判詞の約三分の二は一字ずつ読み取れた。読み取れなかった欄（多くは盤面の右上と翰林の行の末尾）は品級の論理に従って補ってあり、マスを開いて判詞を見ると「擬補」と表示される。學士・學院・教諭・監正・按察副使・正卿の六マスは他のマスの判詞の行き先にのみ現れ、そのマス自体の判詞は擬補である。</li>
+    <li>見礼五籌【原版に根拠あり】：他のプレイヤーと同じ衙門の分類のマスに同席したら、官位の低い方が高い方に5籌を払う。5籌に満たない場合は残りを全部払う。牛津大学所蔵の清代刊本の凡例第六条に「晋見上司，应送见礼五筹（上司に晋見する際は見礼として五籌を送る）」とある。</li>
+    <li>プール【本復元版の擬補】：コンピュータ対戦とオンラインでは各自の元手50籌のうち開局時に10籌をプールに入れ、手元は40籌。栄帰した者か、最後まで残った者がプール全額を得る。一人プレイでは対戦相手がいないためプールは設けない。</li>
+    <li>脱落と順位【本復元版の擬補】：籌が尽きたプレイヤーは脱落し、駒は盤面から外され、番は飛ばされる。一人だけ残ればその者の勝利。勝者が第一位、残りは最終の籌の数で順位を決める。一人プレイでは脱落なし。</li>
+    <li>オンライン：ホストが部屋を作ると6桁の部屋番号が発行され、2〜4人が番号で入室できる。独楽を回せるのは自分の番のプレイヤーだけ。切断した場合は部屋番号＋元の名前＋再入室コードで復帰できる。</li>
+  </ol>
+  <p class="hint">源流：唐の房千里『骰子選格』（開成三年）に始まり、宋では彩選格、明の倪元璐が当時の制度に合わせて『百官鐸』を編んだ。</p>
+  </div>
 </section>
 
 <div id="win-banner" class="win hidden"></div>
@@ -159,6 +181,8 @@
 <footer class="credit">古典游戏复原 · 鷺白秋</footer>
 
 <script src="board.js"></script>
+<script src="gloss.js"></script>
+<script src="i18n.js"></script>
 <script src="app.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js"></script>
 <script src="tops3d.js"></script>

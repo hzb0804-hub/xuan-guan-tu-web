@@ -1,5 +1,17 @@
 'use strict';
 const { CELLS, MOVES, FACES, TRANSCRIPT, BANNERS } = window.BOARD;
+const { NAME_JA, GLOSS_JA, GROUP_JA, FACE_JA, NOTE_ZH } = window.GLOSS || {};
+const I18N = window.I18N || { STR: { zh: {}, ja: {} }, translateError: (m) => m, translateOnlineLog: (t) => t };
+/* 界面语言：localStorage 持久化，默认中文。格名与面字的数据键恒为中文，
+ * 日语只是呈现层（NAME_JA／FACE_JA 换字形），board.js 数据一字不动。 */
+let lang = 'zh';
+try { lang = localStorage.getItem('xg-lang') === 'ja' ? 'ja' : 'zh'; } catch { lang = 'zh'; }
+function T(k) { const d = I18N.STR[lang] || {}; return d[k] !== undefined ? d[k] : (I18N.STR.zh[k] || k); }
+function fmt(tpl, vars) { return String(tpl).replace(/\{(\w+)\}/g, (_, k) => (vars && vars[k] !== undefined ? vars[k] : '')); }
+function dispName(x) { const n = typeof x === 'string' ? x : x.name; return lang === 'ja' ? ((NAME_JA && NAME_JA[n]) || n) : n; }
+function faceDisp(f) { return lang === 'ja' ? ((FACE_JA && FACE_JA[f]) || f) : f; }
+const KIND_KEY = { '德': 'kindDe', '才': 'kindCai', '功': 'kindGong', '赃': 'kindZang' };
+window.XG_T = (k) => T(k); // sound.js 的音效按钮标签借道取词
 const BY_ID = {}; CELLS.forEach((c) => { BY_ID[c.id] = c; });
 const COLORS = ['#a63a2e', '#2e5f5d', '#b98a2f', '#5d7a4e'];
 /* 筹经济（与 server.js 同口径）：每人总本金50筹；对战电脑/联机开局
@@ -37,7 +49,7 @@ const ICON_PATHS = {
 const ICON_BY_NAME = {
   '白丁': 'robe', '童生': 'brush', '案首': 'scroll', '监生': 'book', '秀才': 'flower', '廪生': 'grain',
   '贡生': 'book', '举人': 'flag', '解元': 'scroll', '进士': 'hu', '传胪': 'bell', '会元': 'scroll',
-  '探花': 'flower', '榜眼': 'hat', '状元': 'hat', '驸马': 'horse',
+  '探花': 'flower', '榜眼': 'hat', '状元': 'hat', '驸马都尉': 'horse',
   '吏部尚书': 'seal', '户部尚书': 'abacus', '礼部尚书': 'bell', '兵部尚书': 'sword',
   '刑部尚书': 'tripod', '工部尚书': 'ruler', '吏部侍郎': 'seal', '大理寺卿': 'scale',
   '粮道': 'grain', '盐道': 'jar', '盐运判官': 'jar'
@@ -111,17 +123,18 @@ const cellEls = {};
  * 如 工部/员外郎、吏部/郎中、盐运/判官、建极殿/大学士、监察/御史、国子监/祭酒。
  * 短名（≤3字）保持一行；三公在中心格里逐字竖列（原图式）。 */
 function displayNameHTML(cell, center) {
-  const name = cell.name;
+  const name = dispName(cell);
   if (center) return name.split('').map((ch) => `<span class="cn-line">${ch}</span>`).join('');
   let parts = null;
-  const mBu = name.match(/^(吏部|户部|礼部|兵部|刑部|工部)(.+)$/);
-  const mSi = name.match(/^(国子监|大理寺|太常寺|光禄寺|太仆寺|鸿胪寺)(.+)$/);
-  if (name.length > 3 && name.endsWith('大学士')) parts = [name.slice(0, -3), '大学士'];
+  const mBu = name.match(/^(吏部|户部|戶部|礼部|禮部|兵部|刑部|工部)(.+)$/);
+  const mSi = name.match(/^(国子监|國子監|大理寺|太常寺|光禄寺|光祿寺|太仆寺|太僕寺|鸿胪寺|鴻臚寺)(.+)$/);
+  if (name.length > 3 && (name.endsWith('大学士') || name.endsWith('大學士'))) parts = [name.slice(0, -3), name.slice(-3)];
   else if (mBu) parts = [mBu[1], mBu[2]];
   else if (mSi) parts = [mSi[1], mSi[2]];
   else if (name.length > 2 && name.endsWith('御史')) parts = [name.slice(0, -2), '御史'];
-  else if (name.length > 2 && name.endsWith('学士')) parts = [name.slice(0, -2), '学士'];
+  else if (name.length > 2 && (name.endsWith('学士') || name.endsWith('學士'))) parts = [name.slice(0, -2), name.slice(-2)];
   else if (name === '盐运判官') parts = ['盐运', '判官'];
+  else if (name.length === 4 && /^(京县|京縣|按察|驸马|駙馬)/.test(name)) parts = [name.slice(0, 2), name.slice(2)];
   else if (name.length > 3 && name.startsWith('按察')) parts = ['按察', name.slice(2)];
   else if (name.length > 3 && name.startsWith('布政')) parts = ['布政', name.slice(2)];
   if (!parts) return `<span class="cn-line">${name}</span>`;
@@ -144,53 +157,41 @@ function makeCell(cell, center) {
   cellEls[cell.id] = d;
   return d;
 }
-(function renderBoard() {
+/* 盘面构建：语言切换时按当前语言重建格名。分类标牌只保留每格底部
+ * 小签（.gtag，见 makeCell）；格边大牌（.board-banner）已按用户要求
+ * 移除，不再渲染。牌面与出处见 board.js 的 BANNERS 与研究笔记。 */
+function buildBoard() {
   const board = $('#board');
+  board.querySelectorAll('.cell').forEach((el) => el.remove());
+  Object.keys(cellEls).forEach((k) => delete cellEls[k]);
   CELLS.forEach((c) => board.appendChild(makeCell(c, c.group === '三公')));
-  /* 分类大牌：各组格子在三环里按品级交错、不相邻，故只在组首格
-   * （CELLS 次序中该组第一格）格边挂一块朱红大牌，压在格缝上；
-   * 其余各格以格内小签标明所属（见 makeCell 的 .gtag）。
-   * 大牌为纯定位呈现，pointer-events:none，不挡格名点击。
-   * 牌面与出处见 board.js 的 BANNERS 与研究笔记《分类标牌》。 */
-  if (BANNERS) {
-    const heads = {};
-    CELLS.forEach((c) => { if (!heads[c.group]) heads[c.group] = c; });
-    /* 各环的顶边线（该环所有格子中最小的 y）：顶行格子的上边与之重合 */
-    const ringTop = {};
-    Object.keys(LAYOUT).forEach((n) => {
-      const r = LAYOUT[n];
-      if (ringTop[r.ring] === undefined || r.y < ringTop[r.ring]) ringTop[r.ring] = r.y;
-    });
-    Object.keys(heads).forEach((g) => {
-      const b = BANNERS[g]; if (!b) return;
-      const head = heads[g], r = LAYOUT[head.name]; if (!r) return;
-      const el = document.createElement('div');
-      el.className = 'board-banner';
-      el.textContent = b.t;
-      el.setAttribute('aria-hidden', 'true');
-      const cx = Math.min(93, Math.max(7, r.x + r.w / 2));
-      /* 挂边规则：本环顶行的组首格改挂下边——免得牌面溢出盘外，
-       * 也避开相邻两环顶行共用一缝时两牌相叠；其余一律挂上边，
-       * 牌面压在格缝上。三公在中心环，顶行即其本行，挂下边。 */
-      const onBottom = Math.abs(r.y - ringTop[r.ring]) < 0.01;
-      el.style.left = cx + '%';
-      el.style.top = (onBottom ? r.y + r.h : r.y) + '%';
-      board.appendChild(el);
-    });
-  }
-})();
+}
 function showCell(cell) {
-  $('#pop-name').textContent = cell.name;
   const b = BANNERS && BANNERS[cell.group];
-  $('#pop-group').textContent = '分类：' + cell.group +
-    (b && b.s !== '类' ? ` · 牌名「${b.t}」` + (b.s === '原' ? '（原图核读）' : '（同版系单位表旁证）') : '');
+  const bannerTxt = b && b.s !== '类'
+    ? fmt(T('popBanner'), { t: b.t, src: b.s === '原' ? T('bannerFromPhoto') : T('bannerFromTable') }) : '';
+  $('#pop-name').textContent = dispName(cell);
+  const noteEl = $('#pop-note');
+  const glossEl = $('#pop-gloss');
+  if (lang === 'ja') {
+    $('#pop-group').textContent = fmt(T('popGroup'), { group: (GROUP_JA && GROUP_JA[cell.group]) || cell.group }) + bannerTxt;
+    noteEl.classList.add('hidden'); noteEl.textContent = '';
+    const g = GLOSS_JA && GLOSS_JA[cell.name];
+    if (g) { glossEl.textContent = g; glossEl.classList.remove('hidden'); } else { glossEl.classList.add('hidden'); glossEl.textContent = ''; }
+  } else {
+    $('#pop-group').textContent = '分类：' + cell.group +
+      (b && b.s !== '类' ? ` · 牌名「${b.t}」` + (b.s === '原' ? '（原图核读）' : '（同版系单位表旁证）') : '');
+    const note = NOTE_ZH && NOTE_ZH[cell.name];
+    if (note) { noteEl.textContent = note; noteEl.classList.remove('hidden'); } else { noteEl.classList.add('hidden'); noteEl.textContent = ''; }
+    glossEl.classList.add('hidden'); glossEl.textContent = '';
+  }
   const ul = $('#pop-moves'); ul.innerHTML = '';
   FACES.forEach((f) => {
     const t = MOVES[cell.id][f];
     const li = document.createElement('li');
     const src = TRANSCRIPT && TRANSCRIPT[cell.id] ? TRANSCRIPT[cell.id][f] : '';
-    const tag = src === '拟' ? '（拟补）' : src === '省' ? '（原图省称）' : '';
-    li.textContent = `${f} → ${t === 'WIN' ? '荣归（胜出）' : BY_ID[t].name}${tag}`;
+    const tag = src === '拟' ? T('tagNi') : src === '省' ? T('tagSheng') : '';
+    li.textContent = `${faceDisp(f)} → ${t === 'WIN' ? T('winWord') : dispName(BY_ID[t])}${tag}`;
     ul.appendChild(li);
   });
   $('#cell-pop').classList.remove('hidden');
@@ -217,8 +218,8 @@ function setTopLabels(list, topInfo) {
     if (o1) o1.textContent = topInfo.right;
     return;
   }
-  if (o0) o0.textContent = list[0] ? '我方 · ' + list[0].name : '我方';
-  if (o1) o1.textContent = list[1] ? '对家 · ' + list[1].name : '对家 · 待命';
+  if (o0) o0.textContent = list[0] ? fmt(T('sideMe'), { name: list[0].name }) : T('ownerMe');
+  if (o1) o1.textContent = list[1] ? fmt(T('sideFoe'), { name: list[1].name }) : T('ownerFoeIdle');
 }
 function renderPlayers(list, topInfo) {
   setTopLabels(list, topInfo);
@@ -227,7 +228,7 @@ function renderPlayers(list, topInfo) {
     const d = document.createElement('div');
     d.className = 'pcard' + (p.isTurn ? ' turn' : '');
     d.innerHTML = `<div class="pname"><span class="dot" style="background:${COLORS[i % 4]}"></span>${p.name}</div>` +
-      `<div class="ppos">${p.out ? '已出局 · 棋子撤下' : p.posName}</div><div class="pchips">${p.chips} 筹</div>`;
+      `<div class="ppos">${p.out ? T('outText') : dispName(p.posName)}</div><div class="pchips">${p.chips}${T('chipsSuffix')}</div>`;
     wrap.appendChild(d);
   });
   if (topInfo) {
@@ -288,28 +289,43 @@ $('#top-foe').addEventListener('click', () => $('#btn-spin').click());
 /* ---------- 本地模式（单人 / 对战电脑） ---------- */
 let mode = 'solo';
 let local = null;
-/* 对战电脑总人数（含我），可选 2/3/4；电脑按甲乙丙命名 */
+/* 对战电脑总人数（含我），可选 2/3/4；电脑按甲乙丙命名（名字随界面语言） */
 let cpuCount = 2;
-const CPU_NAMES = ['电脑·甲', '电脑·乙', '电脑·丙'];
 /* 本地局代次：重开局时递增，令上一局排队的电脑自动回合与在转陀螺的回调失效 */
 let localSeq = 0;
 function startLocal() {
   localSeq++;
   const competitive = mode === 'cpu';
-  const players = [{ name: '我', pos: 'c0', chips: competitive ? PLAY_CHIPS : START_CHIPS, out: false, human: true }];
+  const cpuNames = T('cpuNames');
+  const players = [{ name: T('me'), pos: 'c0', chips: competitive ? PLAY_CHIPS : START_CHIPS, out: false, human: true }];
   if (competitive) {
     for (let i = 0; i < cpuCount - 1; i++) {
-      players.push({ name: CPU_NAMES[i], pos: 'c0', chips: PLAY_CHIPS, out: false, human: false });
+      players.push({ name: cpuNames[i], pos: 'c0', chips: PLAY_CHIPS, out: false, human: false });
     }
   }
   local = {
     players, turn: 0, over: false, winner: null, winReason: null,
     pool: competitive ? players.length * POOL_STAKE : 0,
+    /* 日志存结构化条目，渲染时按当前语言成文，切换语言后旧记录一并换语 */
     log: [competitive
-      ? `开局，从白丁起步；每人${POOL_STAKE}筹入彩池，彩池共${players.length * POOL_STAKE}筹（彩池为本版拟补）`
-      : '开局，从白丁起步（单人无对手，不设彩池与出局）']
+      ? { k: 'startCpu', pool: players.length * POOL_STAKE }
+      : { k: 'startSolo' }]
   };
   renderLocal();
+}
+/* 本地日志条目 → 当前语言的一行文字（位置存格 id，成文时换当前语言格名） */
+function fmtLocalEntry(e) {
+  switch (e.k) {
+    case 'startCpu': return fmt(T('logStartCpu'), { stake: POOL_STAKE, pool: e.pool });
+    case 'startSolo': return T('logStartSolo');
+    case 'meet': return fmt(T('logMeet'), { low: e.low, lowPos: dispName(BY_ID[e.lowPos]), high: e.high, highPos: dispName(BY_ID[e.highPos]), pay: e.pay });
+    case 'poolWin': return fmt(T('logPoolWin'), e);
+    case 'standings': return fmt(T('logStandings'), { list: e.list.map((p) => fmt(T('standingItem'), p)).join('；') });
+    case 'elim': return fmt(T('logElim'), e);
+    case 'win': return fmt(T('logWin'), e);
+    case 'move': return fmt(T('logMove'), { name: e.name, from: dispName(BY_ID[e.from]), face: faceDisp(e.face), kind: T(KIND_KEY[e.face]), to: dispName(BY_ID[e.to]) });
+    default: return '';
+  }
 }
 function meetFeeLocal(mover) {
   const mc = BY_ID[mover.pos];
@@ -321,7 +337,7 @@ function meetFeeLocal(mover) {
     const low = oc.idx < mc.idx ? o : mover, high = oc.idx < mc.idx ? mover : o;
     const pay = Math.min(MEET_FEE, low.chips);
     low.chips -= pay; high.chips += pay;
-    if (pay > 0) local.log.push(`见礼：${low.name}（${BY_ID[low.pos].name}）付 ${high.name}（${BY_ID[high.pos].name}）${pay}筹`);
+    if (pay > 0) local.log.push({ k: 'meet', low: low.name, lowPos: low.pos, high: high.name, highPos: high.pos, pay });
   });
 }
 function localStandings() {
@@ -337,14 +353,14 @@ function finishLocal(winner, reason) {
   if (local.over) return;
   if (local.pool > 0) {
     winner.chips += local.pool;
-    local.log.push(`${winner.name} 赢得彩池${local.pool}筹（彩池为本版拟补）`);
+    local.log.push({ k: 'poolWin', name: winner.name, pool: local.pool });
     local.pool = 0;
   }
   local.over = true;
   local.winner = winner;
   local.winReason = reason;
   if (mode === 'cpu') {
-    local.log.push('终局结算：' + localStandings().map((p) => `第${p.rank}名 ${p.name} ${p.chips}筹`).join('；'));
+    local.log.push({ k: 'standings', list: localStandings().map((p) => ({ rank: p.rank, name: p.name, chips: p.chips })) });
   }
 }
 function markEliminationsLocal() {
@@ -353,7 +369,7 @@ function markEliminationsLocal() {
     if (!p.out && p.chips <= 0) {
       p.chips = 0;
       p.out = true;
-      local.log.push(`${p.name} 筹尽出局，棋子撤下（出局为本版拟补）`);
+      local.log.push({ k: 'elim', name: p.name });
     }
   });
 }
@@ -365,7 +381,7 @@ function nextActiveLocal(from) {
   return from;
 }
 function standingsText(standings) {
-  return standings ? '\n' + standings.map((p) => `第${p.rank}名 ${p.name}：${p.chips}筹`).join('\n') : '';
+  return standings ? '\n' + standings.map((p) => fmt(T('standingLine'), p)).join('\n') : '';
 }
 function renderLocal() {
   const mapped = local.players.map((p, i) => ({ name: p.name, posName: BY_ID[p.pos].name, chips: p.chips, out: p.out, isTurn: !local.over && local.turn === i }));
@@ -379,8 +395,8 @@ function renderLocal() {
     else foe = local.players[nextActiveLocal(local.turn)];
     if (foe && foe.human) foe = local.players.find((p) => !p.human);
     renderPlayers(mapped, {
-      left: '我方 · ' + local.players[0].name,
-      right: foe ? '对家 · ' + foe.name : '对家',
+      left: fmt(T('sideMe'), { name: local.players[0].name }),
+      right: foe ? fmt(T('sideFoe'), { name: foe.name }) : T('ownerFoe'),
       leftTurn: !local.over && turnP.human,
       rightTurn: !local.over && !turnP.human
     });
@@ -389,14 +405,14 @@ function renderLocal() {
   }
   /* 棋子按座位取色（与玩家卡圆点同色）：出局者以 null 占位，避免其余棋子串色 */
   renderMarkers(local.players.map((p) => (p.out ? null : p.pos)));
-  renderLog(local.log);
+  renderLog(local.log.map(fmtLocalEntry));
   let tip;
   if (local.over) {
-    tip = `本局已结束：${local.winner.name}${local.winReason === '荣归' ? '荣归' : '独存获胜'}`;
+    tip = fmt(T('tipOver'), { winner: local.winner.name, reason: T(local.winReason === '荣归' ? 'reasonWin' : 'reasonLast') });
   } else {
-    const whose = local.players[0].out ? '你已出局 · 观战中'
-      : local.players[local.turn].human ? '轮到你了' : '电脑思考中…';
-    tip = (mode === 'cpu' ? `彩池 ${local.pool} 筹 · ` : '') + whose;
+    const whose = local.players[0].out ? T('tipWatching')
+      : local.players[local.turn].human ? T('tipYourTurn') : T('tipCpuTurn');
+    tip = (mode === 'cpu' ? fmt(T('tipPool'), { pool: local.pool }) : '') + whose;
   }
   $('#spin-tip').textContent = tip;
   $('#btn-spin').disabled = local.over || !local.players[local.turn].human;
@@ -414,19 +430,18 @@ function spinLocal() {
     if (game !== local) return; // 旋转期间已重开新局，旧局这一下作废
     const from = BY_ID[p.pos];
     const target = MOVES[p.pos][face];
-    $('#last-roll').textContent = `${p.name}：${from.name} 转得「${face}」`;
+    $('#last-roll').textContent = fmt(T('lastRoll'), { name: p.name, from: dispName(from), face: faceDisp(face) });
     if (target === 'WIN') {
-      local.log.push(`${p.name} 在太师转得「德」——荣归！`);
+      local.log.push({ k: 'win', name: p.name });
       if (mode === 'cpu') finishLocal(p, '荣归');
       else { local.over = true; local.winner = p; local.winReason = '荣归'; }
       renderLocal();
-      showWin(`${p.name} 荣归！\n太师掷德，位极人臣，衣锦还乡。` +
-        (mode === 'cpu' ? standingsText(localStandings()) : `\n最终筹数：${p.chips}筹`));
+      showWin(fmt(T('winBannerWin'), { name: p.name }) +
+        (mode === 'cpu' ? standingsText(localStandings()) : fmt(T('finalChips'), { chips: p.chips })));
       return;
     }
     p.pos = target;
-    const kind = face === '德' ? '超迁' : face === '才' ? '升迁' : face === '功' ? '留任' : '降黜';
-    local.log.push(`${p.name} 在${from.name}转得「${face}」：${kind} → ${BY_ID[target].name}`);
+    local.log.push({ k: 'move', name: p.name, from: from.id, face, to: target });
     if (target !== from.id) meetFeeLocal(p);
     flashCell(target);
     // 顺序与服务器一致：移动与见礼先结算，再判出局；只剩一人时独存领池。
@@ -435,7 +450,7 @@ function spinLocal() {
     if (mode === 'cpu' && active.length === 1) {
       finishLocal(active[0], '独存');
       renderLocal();
-      showWin(`${active[0].name} 独存获胜！\n其余玩家筹尽出局。` + standingsText(localStandings()));
+      showWin(fmt(T('winBannerLast'), { name: active[0].name }) + standingsText(localStandings()));
       return;
     }
     local.turn = nextActiveLocal(local.turn);
@@ -460,7 +475,7 @@ async function api(path, body) {
   if (!r.ok) throw new Error(data.error || ('HTTP ' + r.status));
   return data;
 }
-function onlineError(msg) { $('#online-error').textContent = msg || ''; }
+function onlineError(msg) { $('#online-error').textContent = lang === 'ja' ? I18N.translateError(msg || '') : (msg || ''); }
 function saveCreds() { localStorage.setItem('xg-online', JSON.stringify(creds)); }
 function startPoll() {
   stopPoll();
@@ -485,14 +500,14 @@ function renderOnline() {
   $('#room-you').textContent = creds.name;
   $('#room-token').textContent = creds.token;
   $('#room-status').textContent = s.over
-    ? `本局结束：${s.winner}${s.winReason === '独存' ? '独存获胜' : '荣归'}`
-    : s.started ? `对局中 · 共${s.players.length}人 · 彩池 ${s.pool} 筹` : `等待入座 · 已${s.players.length}人（2人可开局）`;
+    ? fmt(T('statusOver'), { winner: s.winner, reason: T(s.winReason === '独存' ? 'reasonLast' : 'reasonWin') })
+    : s.started ? fmt(T('statusPlaying'), { n: s.players.length, pool: s.pool }) : fmt(T('statusWaiting'), { n: s.players.length });
   $('#btn-start').classList.toggle('hidden', !(creds.seat === 0 && !s.started));
   $('#btn-restart').classList.toggle('hidden', !(creds.seat === 0 && s.over));
   renderPlayers(s.players.map((p) => ({ name: p.name, posName: p.posName, chips: p.chips, out: p.out, isTurn: p.isTurn })));
   renderMarkers(s.players.filter((p) => !p.out).map((p) => p.pos));
-  renderLog(s.log.map((l) => l.text));
-  if (s.lastRoll) $('#last-roll').textContent = `${s.lastRoll.name}：${s.lastRoll.fromName} 转得「${s.lastRoll.face}」`;
+  renderLog(s.log.map((l) => (lang === 'ja' ? I18N.translateOnlineLog(l.text) : l.text)));
+  if (s.lastRoll) $('#last-roll').textContent = fmt(T('lastRoll'), { name: s.lastRoll.name, from: dispName(s.lastRoll.fromName), face: faceDisp(s.lastRoll.face) });
   // 对方刚出字 → 转对方那枚陀螺（仅动画，不参与判定）；首次渲染只记不转
   if (s.lastRoll) {
     const rollKey = [s.code, s.lastRoll.name, s.lastRoll.face, s.log.length].join('|');
@@ -504,14 +519,14 @@ function renderOnline() {
   }
   const myTurn = s.started && !s.over && s.turn === creds.seat;
   $('#btn-spin').disabled = !myTurn || spinning;
-  $('#spin-tip').textContent = !s.started ? '等房主开始游戏' : s.over ? '本局已结束' :
-    myTurn ? '轮到你了' : `等 ${s.players[s.turn].name} 转陀螺`;
+  $('#spin-tip').textContent = !s.started ? T('tipWaitHost') : s.over ? T('tipGameOver') :
+    myTurn ? T('tipYourTurn') : fmt(T('tipWaitSpin'), { name: s.players[s.turn].name });
   if (s.over && s.winner && !renderOnline._winShown) {
     renderOnline._winShown = true;
-    const lines = s.standings ? '\n' + s.standings.map((p) => `第${p.rank}名 ${p.name}：${p.chips}筹`).join('\n') : '';
-    showWin(s.winReason === '独存'
-      ? `${s.winner} 独存获胜！\n其余玩家筹尽出局。${lines}`
-      : `${s.winner} 荣归！\n太师掷德，全场胜出。${lines}`);
+    const lines = s.standings ? '\n' + s.standings.map((p) => fmt(T('standingLine'), p)).join('\n') : '';
+    showWin((s.winReason === '独存'
+      ? fmt(T('winBannerLast'), { name: s.winner })
+      : fmt(T('winBannerWinOnline'), { name: s.winner })) + lines);
   }
   if (!s.over) renderOnline._winShown = false;
 }
@@ -521,11 +536,11 @@ async function enterRoom(data, name) {
   onlineError(''); renderOnline(); startPoll();
 }
 $('#btn-create').addEventListener('click', async () => {
-  const name = $('#my-name').value.trim() || '我';
+  const name = $('#my-name').value.trim() || T('me');
   try { enterRoom(await api('/api/rooms', { name }), name); } catch (e) { onlineError(e.message); }
 });
 $('#btn-join').addEventListener('click', async () => {
-  const name = $('#my-name').value.trim() || '我';
+  const name = $('#my-name').value.trim() || T('me');
   const code = $('#join-code').value.trim();
   try { enterRoom(await api(`/api/rooms/${code}/join`, { name }), name); } catch (e) { onlineError(e.message); }
 });
@@ -571,7 +586,7 @@ document.querySelectorAll('.mode-btn').forEach((b) => {
     $('#last-roll').textContent = '';
     if (mode === 'online') {
       if (creds) { renderOnline(); startPoll(); }
-      else { $('#btn-spin').disabled = true; $('#spin-tip').textContent = '先建房或加入房间'; renderPlayers([]); renderLog([]); renderMarkers([]); }
+      else { $('#btn-spin').disabled = true; $('#spin-tip').textContent = T('tipNeedRoom'); renderPlayers([]); renderLog([]); renderMarkers([]); }
     } else {
       stopPoll(); startLocal();
     }
@@ -595,12 +610,57 @@ const boardWrapEl = document.querySelector('.board-wrap');
 const boardScrollEl = $('#board-scroll');
 $('#btn-zoom').addEventListener('click', () => {
   const on = boardWrapEl.classList.toggle('zoomed');
-  $('#btn-zoom').textContent = on ? '还原' : '放大盘面';
+  $('#btn-zoom').textContent = on ? T('zoomOut') : T('zoomIn');
   if (on) requestAnimationFrame(() => {
     boardScrollEl.scrollLeft = (boardScrollEl.scrollWidth - boardScrollEl.clientWidth) / 2;
     boardScrollEl.scrollTop = (boardScrollEl.scrollHeight - boardScrollEl.clientHeight) / 2;
   });
 });
 
+/* ---------- 语言切换（中文／日本語） ---------- */
+function applyLang() {
+  document.documentElement.lang = lang === 'ja' ? 'ja' : 'zh-CN';
+  document.title = T('docTitle');
+  document.querySelectorAll('[data-i18n]').forEach((el) => {
+    const v = T(el.getAttribute('data-i18n'));
+    if (typeof v === 'string') el.textContent = v;
+  });
+  document.querySelectorAll('[data-i18n-ph]').forEach((el) => { el.placeholder = T(el.getAttribute('data-i18n-ph')); });
+  const rz = $('#rules-zh'), rj = $('#rules-ja');
+  if (rz) rz.classList.toggle('hidden', lang !== 'zh');
+  if (rj) rj.classList.toggle('hidden', lang !== 'ja');
+  $('#board').setAttribute('aria-label', T('boardAria'));
+  const ta = $('#top-active'), tf = $('#top-foe');
+  if (ta) ta.setAttribute('aria-label', T('topAriaMe'));
+  if (tf) tf.setAttribute('aria-label', T('topAriaFoe'));
+  /* CSS 回退陀螺的面字与 3D 陀螺贴图字都随语言换字形（数据面仍是德才功赃） */
+  document.querySelectorAll('.top3d .face').forEach((el, i) => { el.textContent = faceDisp(FACES[i % 4]); });
+  if (window.Tops3D && window.Tops3D.setFaceLabels) {
+    const map = {}; FACES.forEach((f) => { map[f] = faceDisp(f); });
+    window.Tops3D.setFaceLabels(map);
+  }
+  const sb = $('#btn-sound');
+  if (sb) sb.textContent = (window.GameSound && window.GameSound.isMuted()) ? T('soundOff') : T('soundOn');
+  const zb = $('#btn-zoom');
+  if (zb && !boardWrapEl.classList.contains('zoomed')) zb.textContent = T('zoomIn');
+  else if (zb) zb.textContent = T('zoomOut');
+  $('#lang-zh').classList.toggle('active', lang === 'zh');
+  $('#lang-ja').classList.toggle('active', lang === 'ja');
+  buildBoard();
+  $('#cell-pop').classList.add('hidden');
+  if (mode === 'online') { if (onlineState) renderOnline(); }
+  else if (local) renderLocal();
+}
+function setLang(l) {
+  if (l === lang) return;
+  lang = l;
+  try { localStorage.setItem('xg-lang', l); } catch { /* 忽略 */ }
+  applyLang();
+}
+$('#lang-zh').addEventListener('click', () => setLang('zh'));
+$('#lang-ja').addEventListener('click', () => setLang('ja'));
+
+buildBoard();
+applyLang();
 startLocal();
 if (creds) { /* 有旧座位时切到联机页签会自动恢复 */ }

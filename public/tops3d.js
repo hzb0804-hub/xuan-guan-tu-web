@@ -98,6 +98,7 @@
     ];
     var body = new THREE.Mesh(new THREE.BoxGeometry(1.12, 1.5, 1.12), mats);
     group.add(body);
+    group.userData.body = body; // 面字贴图随界面语言换字形时重建材质要用
     // 描金棱线
     var edges = new THREE.LineSegments(
       new THREE.EdgesGeometry(body.geometry),
@@ -225,6 +226,21 @@
       var to = base + Math.PI * 2 * (Math.floor((cur - base) / (Math.PI * 2)) + 1 + turns);
       st.spin = { from: cur, to: to, t0: performance.now(), cb: cb };
       st.rotY = to; st.dragX = 0;
+    },
+    /* 界面语言切换：四面字换成对应字形（数据面仍是德才功赃）。
+     * labels 为 {德:字形, 才:字形, 功:字形, 赃:字形}，缺省用原字。 */
+    setFaceLabels: function (labels) {
+      tops.forEach(function (st) {
+        if (!st || !st.top || !st.top.userData.body) return;
+        st.top.userData.body.material = [
+          new THREE.MeshStandardMaterial({ map: faceTexture(labels['才'] || '才', false), roughness: .62, metalness: .05 }),
+          new THREE.MeshStandardMaterial({ map: faceTexture(labels['赃'] || '赃', true), roughness: .7, metalness: .05 }),
+          new THREE.MeshStandardMaterial({ map: plainWoodTexture(false), roughness: .7 }),
+          new THREE.MeshStandardMaterial({ map: plainWoodTexture(true), roughness: .7 }),
+          new THREE.MeshStandardMaterial({ map: faceTexture(labels['德'] || '德', false), roughness: .62, metalness: .05 }),
+          new THREE.MeshStandardMaterial({ map: faceTexture(labels['功'] || '功', false), roughness: .62, metalness: .05 })
+        ];
+      });
     }
   };
 })();

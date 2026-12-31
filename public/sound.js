@@ -8,6 +8,11 @@
   var ctx = null, master = null, noiseBuf = null;
   var muted = false;
   try { muted = localStorage.getItem('xg-muted') === '1'; } catch (e) { /* 忽略 */ }
+  /* 按钮标签随界面语言：app.js 提供 window.XG_T，未加载时回退中文 */
+  function soundLabel(k) {
+    if (window.XG_T) { var v = window.XG_T(k); if (v && v !== k) return v; }
+    return k === 'soundOff' ? '音效：关' : '音效：开';
+  }
 
   function ensureCtx() {
     if (ctx) { if (ctx.state === 'suspended') ctx.resume().catch(function () {}); return ctx; }
@@ -114,7 +119,7 @@
     try { localStorage.setItem('xg-muted', m ? '1' : '0'); } catch (e) { /* 忽略 */ }
     if (master && ctx) master.gain.setTargetAtTime(m ? 0 : .9, ctx.currentTime, .02);
     var btn = document.getElementById('btn-sound');
-    if (btn) btn.textContent = m ? '音效：关' : '音效：开';
+    if (btn) btn.textContent = m ? soundLabel('soundOff') : soundLabel('soundOn');
   }
 
   window.GameSound = {
@@ -125,7 +130,7 @@
 
   var btn = document.getElementById('btn-sound');
   if (btn) {
-    btn.textContent = muted ? '音效：关' : '音效：开';
+    btn.textContent = muted ? soundLabel('soundOff') : soundLabel('soundOn');
     btn.addEventListener('click', function () { window.GameSound.toggle(); });
   }
 })();
