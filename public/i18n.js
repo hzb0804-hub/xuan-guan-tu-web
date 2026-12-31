@@ -16,6 +16,7 @@
   var STR = {
     zh: {
       docTitle: '选官图 · 陞官圖 — 古典游戏复原',
+      titleMain: '选官图', boardCore: '陞官圖', credit: '古典游戏复原 · 鷺白秋',
       sub: '陞官圖 · 彩选格 — 从白丁到太师',
       modeSolo: '一人独行', modeCpu: '对战电脑', modeOnline: '联机对局',
       cpuCountLabel: '总人数',
@@ -66,8 +67,9 @@
       standingLine: '第{rank}名 {name}：{chips}筹'
     },
     ja: {
-      docTitle: '選官図 · 陞官圖 ― 古典ゲーム復元',
-      sub: '陞官圖・彩選格 ― 白丁から太師まで',
+      docTitle: '選官図 · 陞官図 ― 古典ゲーム復元',
+      titleMain: '選官図', boardCore: '陞官図', credit: '古典ゲーム復元 · 鷺白秋',
+      sub: '陞官図・彩選格 ― 白丁から太師まで',
       modeSolo: '一人で遊ぶ', modeCpu: 'コンピュータ対戦', modeOnline: 'オンライン対戦',
       cpuCountLabel: '総人数',
       phName: 'あなたの名前', phCode: '6桁の部屋番号', phToken: '再入室コード（切断時の復帰用）',

@@ -1,6 +1,6 @@
 'use strict';
 const { CELLS, MOVES, FACES, TRANSCRIPT, BANNERS } = window.BOARD;
-const { NAME_JA, GLOSS_JA, GLOSS_ZH, GROUP_JA, FACE_JA, NOTE_ZH, SRC } = window.GLOSS || {};
+const { NAME_JA, GLOSS_JA, GLOSS_ZH, GROUP_JA, FACE_JA, NOTE_ZH, SRC, toJaGlyph } = window.GLOSS || {};
 const I18N = window.I18N || { STR: { zh: {}, ja: {} }, translateError: (m) => m, translateOnlineLog: (t) => t };
 /* 界面语言：localStorage 持久化，默认中文。格名与面字的数据键恒为中文，
  * 日语只是呈现层（NAME_JA／FACE_JA 换字形），board.js 数据一字不动。 */
@@ -9,6 +9,9 @@ try { lang = localStorage.getItem('xg-lang') === 'ja' ? 'ja' : 'zh'; } catch { l
 function T(k) { const d = I18N.STR[lang] || {}; return d[k] !== undefined ? d[k] : (I18N.STR.zh[k] || k); }
 function fmt(tpl, vars) { return String(tpl).replace(/\{(\w+)\}/g, (_, k) => (vars && vars[k] !== undefined ? vars[k] : '')); }
 function dispName(x) { const n = typeof x === 'string' ? x : x.name; return lang === 'ja' ? ((NAME_JA && NAME_JA[n]) || n) : n; }
+/* 古典引文在日语模式下按 JA_GLYPH 还原字体（简体转录→繁体原文），
+ * 只换字形不改文；中文模式与 SRC 原始数据不动。 */
+function jaGlyph(s) { return (typeof toJaGlyph === 'function') ? toJaGlyph(s) : s; }
 function faceDisp(f) { return lang === 'ja' ? ((FACE_JA && FACE_JA[f]) || f) : f; }
 const KIND_KEY = { '德': 'kindDe', '才': 'kindCai', '功': 'kindGong', '赃': 'kindZang' };
 window.XG_T = (k) => T(k); // sound.js 的音效按钮标签借道取词
@@ -198,15 +201,17 @@ function showCell(cell) {
   /* 文献原文行（SRC）：置于本语言说明／解说正下方（中文在 pop-note 后、
    * 日语在 pop-gloss 后，故按语言把元素移到对应位置）。丙类查无此名者
    * 标明「查无此名」并注明所引为对照原文；无 SRC 条目的格（白丁、案首）
-   * 不显示此行。原文汉字两语皆照录不译。 */
+   * 不显示此行。中文模式引文照录转录原样；日语模式引文经 JA_GLYPH
+   * 还原为繁体字体（只换字形），出处标签用日语。 */
   const srcEl = $('#pop-src');
   const s = SRC && SRC[cell.name];
   if (s) {
     if (lang === 'ja') {
       glossEl.after(srcEl);
+      const q = jaGlyph(s.q);
       srcEl.textContent = s.rel
-        ? `原名は史書に見当たらない。対照：「${s.q}」（出典：『明史』${s.fromJa}）`
-        : `原文：「${s.q}」（出典：『明史』${s.fromJa}）`;
+        ? `原名は史書に見当たらない。対照：「${q}」（出典：『明史』${s.fromJa}）`
+        : `原文：「${q}」（出典：『明史』${s.fromJa}）`;
     } else {
       noteEl.after(srcEl);
       srcEl.textContent = s.rel
@@ -660,6 +665,10 @@ function applyLang() {
   const rz = $('#rules-zh'), rj = $('#rules-ja');
   if (rz) rz.classList.toggle('hidden', lang !== 'zh');
   if (rj) rj.classList.toggle('hidden', lang !== 'ja');
+  /* 规则区凡例引文（牛津藏本第六条）：日语模式下同弹窗引文一样还原
+   * 字体；转换幂等（输出字均不在对照表键内），反复切换不叠加。 */
+  const rq = $('#rules-quote-ja');
+  if (rq && lang === 'ja') rq.textContent = jaGlyph(rq.textContent);
   $('#board').setAttribute('aria-label', T('boardAria'));
   const ta = $('#top-active'), tf = $('#top-foe');
   if (ta) ta.setAttribute('aria-label', T('topAriaMe'));
