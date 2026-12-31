@@ -1,5 +1,5 @@
 'use strict';
-const { CELLS, MOVES, FACES, TRANSCRIPT } = window.BOARD;
+const { CELLS, MOVES, FACES, TRANSCRIPT, BANNERS } = window.BOARD;
 const BY_ID = {}; CELLS.forEach((c) => { BY_ID[c.id] = c; });
 const COLORS = ['#a63a2e', '#2e5f5d', '#b98a2f', '#5d7a4e'];
 /* 筹经济（与 server.js 同口径）：每人总本金50筹；对战电脑/联机开局
@@ -137,7 +137,9 @@ function makeCell(cell, center) {
     d.style.left = (r.x + g) + '%'; d.style.top = (r.y + g) + '%';
     d.style.width = (r.w - CELL_GAP) + '%'; d.style.height = (r.h - CELL_GAP) + '%';
   }
-  d.innerHTML = `<span class="markers"></span><span class="motif">${iconSVG(cell)}</span><div class="cname">${displayNameHTML(cell, center)}</div>`;
+  const b = BANNERS && BANNERS[cell.group];
+  const tag = (!center && b) ? `<span class="gtag${b.t.length >= 4 ? ' long' : ''}">${b.t}</span>` : '';
+  d.innerHTML = `<span class="markers"></span><span class="motif">${iconSVG(cell)}</span><div class="cname">${displayNameHTML(cell, center)}</div>${tag}`;
   d.addEventListener('click', () => showCell(cell));
   cellEls[cell.id] = d;
   return d;
@@ -145,10 +147,43 @@ function makeCell(cell, center) {
 (function renderBoard() {
   const board = $('#board');
   CELLS.forEach((c) => board.appendChild(makeCell(c, c.group === '三公')));
+  /* 分类大牌：各组格子在三环里按品级交错、不相邻，故只在组首格
+   * （CELLS 次序中该组第一格）格边挂一块朱红大牌，压在格缝上；
+   * 其余各格以格内小签标明所属（见 makeCell 的 .gtag）。
+   * 大牌为纯定位呈现，pointer-events:none，不挡格名点击。
+   * 牌面与出处见 board.js 的 BANNERS 与研究笔记《分类标牌》。 */
+  if (BANNERS) {
+    const heads = {};
+    CELLS.forEach((c) => { if (!heads[c.group]) heads[c.group] = c; });
+    /* 各环的顶边线（该环所有格子中最小的 y）：顶行格子的上边与之重合 */
+    const ringTop = {};
+    Object.keys(LAYOUT).forEach((n) => {
+      const r = LAYOUT[n];
+      if (ringTop[r.ring] === undefined || r.y < ringTop[r.ring]) ringTop[r.ring] = r.y;
+    });
+    Object.keys(heads).forEach((g) => {
+      const b = BANNERS[g]; if (!b) return;
+      const head = heads[g], r = LAYOUT[head.name]; if (!r) return;
+      const el = document.createElement('div');
+      el.className = 'board-banner';
+      el.textContent = b.t;
+      el.setAttribute('aria-hidden', 'true');
+      const cx = Math.min(93, Math.max(7, r.x + r.w / 2));
+      /* 挂边规则：本环顶行的组首格改挂下边——免得牌面溢出盘外，
+       * 也避开相邻两环顶行共用一缝时两牌相叠；其余一律挂上边，
+       * 牌面压在格缝上。三公在中心环，顶行即其本行，挂下边。 */
+      const onBottom = Math.abs(r.y - ringTop[r.ring]) < 0.01;
+      el.style.left = cx + '%';
+      el.style.top = (onBottom ? r.y + r.h : r.y) + '%';
+      board.appendChild(el);
+    });
+  }
 })();
 function showCell(cell) {
   $('#pop-name').textContent = cell.name;
-  $('#pop-group').textContent = '分类：' + cell.group;
+  const b = BANNERS && BANNERS[cell.group];
+  $('#pop-group').textContent = '分类：' + cell.group +
+    (b && b.s !== '类' ? ` · 牌名「${b.t}」` + (b.s === '原' ? '（原图核读）' : '（同版系单位表旁证）') : '');
   const ul = $('#pop-moves'); ul.innerHTML = '';
   FACES.forEach((f) => {
     const t = MOVES[cell.id][f];

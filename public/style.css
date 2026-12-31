@@ -238,6 +238,20 @@ body.has3d .top3d{visibility:hidden}
 .cell.occupied{border-color:var(--nijin);box-shadow:0 0 0 1.8px rgba(201,162,39,.75), 0 0 10px rgba(201,162,39,.5), inset 0 0 0 2px rgba(255,252,244,.65)}
 .cell.flash{animation:flash 1.1s ease}
 @keyframes flash{0%,100%{box-shadow:inset 0 0 0 2px rgba(255,252,244,.65)}30%{background:#f7e096;box-shadow:0 0 0 2.5px rgba(201,162,39,.9), 0 0 18px rgba(201,162,39,.75)}}
+/* —— 分类标牌：每格底部朱红小签（所属组牌名）＋组首格格边朱红大牌 ——
+ * 小签在格内底部居中，不挡点击；内容区下留白 2.3cqw 免得小签压住格名。
+ * 大牌是盘面级定位元素，压在组首格的格缝上（pointer-events:none）。 */
+.cell:not(.center){padding-bottom:2.3cqw}
+.cell .gtag{position:absolute;left:50%;bottom:0.45cqw;transform:translateX(-50%);z-index:2;pointer-events:none;
+  font-family:var(--kai);font-size:1.5cqw;line-height:1.5;letter-spacing:.12em;text-indent:.12em;white-space:nowrap;
+  color:#f9ecd9;background:linear-gradient(180deg,#b8402f,#9c3226);border-radius:2px;padding:0 0.8cqw;
+  box-shadow:inset 0 0 0 1px rgba(249,236,217,.5), 0 1px 2px rgba(90,30,18,.3)}
+/* 四字牌名（如天官六部）在内圈窄格里收小字距，免得小签宽出格外被裁 */
+.cell .gtag.long{font-size:1.12cqw;letter-spacing:.04em;text-indent:.04em;padding:0 0.5cqw}
+.board-banner{position:absolute;z-index:6;transform:translate(-50%,-50%);pointer-events:none;
+  font-family:var(--kai);font-weight:700;font-size:2.5cqw;line-height:1.45;letter-spacing:.22em;text-indent:.22em;white-space:nowrap;
+  color:#f9ecd9;background:linear-gradient(180deg,#bc4634,#93332a);border:1.5px solid #7c2a20;border-radius:3px;
+  padding:0.4cqw 1.4cqw;box-shadow:inset 0 0 0 2px rgba(249,236,217,.32), inset 0 0 0 3.4px rgba(201,162,39,.55), 0 2px 7px rgba(90,30,18,.42)}
 .board-note,.rules .hint{font-size:12px;color:#77603f}
 
 /* —— 弹层/记录/规则 —— */

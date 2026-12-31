@@ -182,6 +182,32 @@
   var BY_NAME = {};
   CELLS.forEach(function (c) { BY_NAME[c.name] = c; });
 
+  /* 分类标牌（纯呈现层，不参与判词与见礼逻辑）：分类 → { t: 牌面, s: 出处 }。
+   * 出处「原」＝2026-12-31 据原图照片逐块核读读定；「旁」＝同版系陞官圖单位表
+   * 旁证（国立台湾历史博物馆藏品说明等），本图照片对应牌段字形未定；
+   * 「类」＝原图未读出独立标牌，沿用盘面分类名。核读全录见
+   * research_notes/xuanguan-tu-rules-20261231/分类标牌.md。 */
+  var BANNERS = {
+    '出身': { t: '出身', s: '类' },
+    '县衙': { t: '外縣', s: '旁' },
+    '州府': { t: '外州', s: '原' },
+    '京县': { t: '京縣', s: '旁' },
+    '鸿胪寺': { t: '鴻臚寺', s: '类' },
+    '儒学': { t: '儒學', s: '类' },
+    '藩司': { t: '藩憲', s: '原' },
+    '翰林': { t: '翰林院', s: '原' },
+    '大理寺': { t: '九卿', s: '旁' },
+    '六部': { t: '天官六部', s: '原' },
+    '臬司': { t: '藩憲', s: '原' },
+    '钦天监': { t: '欽天監', s: '类' },
+    '顺天府': { t: '府尹', s: '原' },
+    '道司': { t: '道司', s: '类' },
+    '督抚': { t: '總督', s: '原' },
+    '京卿': { t: '九卿', s: '旁' },
+    '都察院': { t: '都察院', s: '原' },
+    '三公': { t: '三公', s: '类' }
+  };
+
   var FACES = ['德', '才', '功', '赃'];
 
   var MOVES = {};
@@ -205,7 +231,7 @@
 
   var api = {
     CELLS: CELLS, MOVES: MOVES, FACES: FACES, START_ID: START_ID,
-    TOP_ID: TOP_ID, BY_NAME: BY_NAME, TRANSCRIPT: TRANSCRIPT
+    TOP_ID: TOP_ID, BY_NAME: BY_NAME, TRANSCRIPT: TRANSCRIPT, BANNERS: BANNERS
   };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
