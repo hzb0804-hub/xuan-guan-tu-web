@@ -1,6 +1,6 @@
 'use strict';
 const { CELLS, MOVES, FACES, TRANSCRIPT, BANNERS } = window.BOARD;
-const { NAME_JA, GLOSS_JA, GROUP_JA, FACE_JA, NOTE_ZH } = window.GLOSS || {};
+const { NAME_JA, GLOSS_JA, GLOSS_ZH, GROUP_JA, FACE_JA, NOTE_ZH } = window.GLOSS || {};
 const I18N = window.I18N || { STR: { zh: {}, ja: {} }, translateError: (m) => m, translateOnlineLog: (t) => t };
 /* 界面语言：localStorage 持久化，默认中文。格名与面字的数据键恒为中文，
  * 日语只是呈现层（NAME_JA／FACE_JA 换字形），board.js 数据一字不动。 */
@@ -176,13 +176,22 @@ function showCell(cell) {
   if (lang === 'ja') {
     $('#pop-group').textContent = fmt(T('popGroup'), { group: (GROUP_JA && GROUP_JA[cell.group]) || cell.group }) + bannerTxt;
     noteEl.classList.add('hidden'); noteEl.textContent = '';
+    noteEl.classList.remove('pop-gloss'); noteEl.classList.add('hint');
     const g = GLOSS_JA && GLOSS_JA[cell.name];
     if (g) { glossEl.textContent = g; glossEl.classList.remove('hidden'); } else { glossEl.classList.add('hidden'); glossEl.textContent = ''; }
   } else {
     $('#pop-group').textContent = '分类：' + cell.group +
       (b && b.s !== '类' ? ` · 牌名「${b.t}」` + (b.s === '原' ? '（原图核读）' : '（同版系单位表旁证）') : '');
-    const note = NOTE_ZH && NOTE_ZH[cell.name];
-    if (note) { noteEl.textContent = note; noteEl.classList.remove('hidden'); } else { noteEl.classList.add('hidden'); noteEl.textContent = ''; }
+    /* 官名下方一行简短说明（GLOSS_ZH）。丙类格的核校结论已并入其
+     * GLOSS_ZH 条目，不再另起 NOTE_ZH 注记行，以免同一结论重复两遍。 */
+    const gz = GLOSS_ZH && GLOSS_ZH[cell.name];
+    if (gz) {
+      noteEl.textContent = gz;
+      noteEl.classList.remove('hidden', 'hint'); noteEl.classList.add('pop-gloss');
+    } else {
+      noteEl.classList.add('hidden'); noteEl.textContent = '';
+      noteEl.classList.remove('pop-gloss'); noteEl.classList.add('hint');
+    }
     glossEl.classList.add('hidden'); glossEl.textContent = '';
   }
   const ul = $('#pop-moves'); ul.innerHTML = '';
